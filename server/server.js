@@ -19,6 +19,23 @@ const io = new Server(httpServer, {
 app.use(cors());
 app.use(express.json());
 
+const PORT = config.PORT;
+const MONGO_URI = config.MONGO_URI || 'mongodb://127.0.0.1:27017/picket';
+
+let dbPromise;
+app.use(async (req, res, next) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      dbPromise ||= mongoose.connect(MONGO_URI);
+      await dbPromise;
+    }
+    next();
+  } catch (err) {
+    dbPromise = null;
+    next(err);
+  }
+});
+
 io.on('connection', (socket) => {
   console.log('Client connected:', socket.id);
   socket.on('disconnect', () => {
@@ -50,19 +67,19 @@ app.use((err, req, res, next) => {
   });
 });
 
-const PORT = config.PORT;
-const MONGO_URI = config.MONGO_URI || 'mongodb://127.0.0.1:27017/picket';
-
-mongoose.connect(MONGO_URI)
-  .then(() => {
-    console.log('Connected to MongoDB');
-    httpServer.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
+if (!process.env.VERCEL) {
+  mongoose.connect(MONGO_URI)
+    .then(() => {
+      console.log('Connected to MongoDB');
+      httpServer.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('MongoDB connection error:', err);
     });
-  })
-  .catch((err) => {
-    console.error('MongoDB connection error:', err);
-  });
+}
 
 global.io = io;
 app.set('io', io);
+module.exports = httpServer;

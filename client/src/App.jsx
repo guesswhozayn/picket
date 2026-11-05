@@ -30,7 +30,7 @@ import DemoPage from './components/landing/DemoPage';
 import LegalPage from './components/landing/LegalPage';
 
 const queryClient = new QueryClient();
-const socket = io(BASE_URL);
+const socket = io(BASE_URL, { transports: ['websocket'] });
 
 const ThemeContext = createContext({ dark: false, toggle: () => {} });
 
