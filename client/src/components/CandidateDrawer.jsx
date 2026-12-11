@@ -1,22 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  X, CheckCircle, AlertTriangle, Activity, XCircle,
-  Clock, Calendar, Briefcase, Shield,
-} from 'lucide-react';
-
-const STAGE_META = {
-  processing:     { label: 'Pending Audit',  bg: 'var(--badge-blue-bg)',    text: 'var(--badge-blue-text)',    Icon: Activity,      animate: true  },
-  high_signal:    { label: 'High Signal',    bg: 'var(--badge-green-bg)',   text: 'var(--badge-green-text)',   Icon: CheckCircle,   animate: false },
-  audit_required: { label: 'Manual Review',  bg: 'var(--badge-pink-bg)',    text: 'var(--badge-pink-text)',    Icon: AlertTriangle, animate: false },
-  high_noise:     { label: 'High Noise',     bg: 'var(--badge-red-bg)',     text: 'var(--badge-red-text)',     Icon: AlertTriangle, animate: false },
-  rejected:       { label: 'Rejected',       bg: 'var(--badge-neutral-bg)', text: 'var(--badge-neutral-text)', Icon: XCircle,       animate: false },
-};
-
-function scoreTheme(score) {
-  if (score < 30) return { bar: 'var(--badge-green-text)', bg: 'var(--badge-green-bg)', text: 'var(--badge-green-text)', label: 'High Confidence' };
-  if (score < 70) return { bar: '#0068d6',                 bg: 'var(--badge-blue-bg)',  text: 'var(--badge-blue-text)',  label: 'Moderate Confidence' };
-  return           { bar: 'var(--badge-red-text)',          bg: 'var(--badge-red-bg)',   text: 'var(--badge-red-text)',   label: 'Low Confidence' };
-}
+import { X, Clock, Calendar, Briefcase, Shield } from 'lucide-react';
+import { STAGE_META, getScoreTheme } from './PipelineShared';
 
 function MetaRow({ icon: Icon, label, value }) {
   if (value === undefined || value === null) return null;
@@ -48,7 +32,7 @@ export default function CandidateDrawer({ candidate, onClose, projectTitle }) {
   if (!candidate) return null;
 
   const score  = Math.round(candidate.synthetic_probability * 100);
-  const theme  = scoreTheme(score);
+  const theme  = getScoreTheme(score);
   const stage  = STAGE_META[candidate.pipeline_status] ?? STAGE_META.rejected;
   const { Icon: StageIcon, animate } = stage;
 
@@ -124,7 +108,7 @@ export default function CandidateDrawer({ candidate, onClose, projectTitle }) {
         <div className="flex-1 overflow-y-auto custom-scrollbar px-6 py-5 flex flex-col gap-6">
 
           <div className="rounded-lg p-5" style={{ background: theme.bg, boxShadow: 'var(--sh-ring)' }}>
-            <p className="mono-label mb-3" style={{ color: theme.text }}>AI Content Risk</p>
+            <p className="mono-label mb-3" style={{ color: theme.text }}>Risk</p>
             <div className="flex items-end justify-between mb-3">
               <p
                 className="text-[52px] font-semibold leading-none"
@@ -174,12 +158,12 @@ export default function CandidateDrawer({ candidate, onClose, projectTitle }) {
               </div>
               <MetaRow icon={Briefcase}  label="Role"        value={projectTitle ?? '-'} />
               <MetaRow icon={Calendar}   label="Applied"     value={submittedAt} />
-              <MetaRow icon={Shield}     label="Verification" value={powScore ?? '-'} />
+              <MetaRow icon={Shield}     label="Score" value={powScore ?? '-'} />
               <MetaRow
                 icon={Clock}
-                label="Checks Run"
+                label="Checks"
                 value={candidate.agent_audit_trail?.length
-                  ? `${candidate.agent_audit_trail.length} check${candidate.agent_audit_trail.length === 1 ? '' : 's'}`
+                  ? `${candidate.agent_audit_trail.length} note${candidate.agent_audit_trail.length === 1 ? '' : 's'}`
                   : 'None'}
               />
             </div>
@@ -188,7 +172,7 @@ export default function CandidateDrawer({ candidate, onClose, projectTitle }) {
           {candidate.agent_audit_trail?.length > 0 && (
             <div>
               <p className="mono-label mb-3" style={{ color: 'var(--text-placeholder)' }}>
-                AI Screening Log - {candidate.agent_audit_trail.length}
+                Notes ({candidate.agent_audit_trail.length})
               </p>
               <div className="flex flex-col gap-2">
                 {candidate.agent_audit_trail.map((log, i) => (
@@ -231,7 +215,7 @@ export default function CandidateDrawer({ candidate, onClose, projectTitle }) {
                 className="cursor-pointer text-[12px] font-medium list-none flex items-center gap-1.5"
                 style={{ color: 'var(--text-muted)' }}
               >
-                <span className="mono-label">Resume Content</span>
+                <span className="mono-label">Resume</span>
               </summary>
               <pre
                 className="mt-3 text-[11px] leading-relaxed whitespace-pre-wrap break-words rounded-lg p-4"

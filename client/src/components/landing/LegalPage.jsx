@@ -92,7 +92,7 @@ export default function LegalPage({ initialTab = 'privacy', onBack }) {
                 </p>
                 <ul className="list-disc pl-5 space-y-1.5 text-xs text-neutral-500">
                   <li><strong>Synthetic Pattern Analysis:</strong> Resumes are analyzed via secure AI integrations to catch template copying and prompt injections.</li>
-                  <li><strong>Biometric Validation:</strong> Telemetry is processed on our servers to evaluate the likelihood of automated script inputs. We do <strong>not</strong> collect or store keystroke content - only the intervals and copy-paste signals.</li>
+                  <li><strong>Typing Check:</strong> Typing pace and paste signals are processed on our servers to detect copy-pasted AI answers. We do <strong>not</strong> collect or store keystroke content, only the intervals and copy-paste signals.</li>
                 </ul>
               </div>
 
@@ -133,7 +133,7 @@ export default function LegalPage({ initialTab = 'privacy', onBack }) {
               <div className="space-y-4">
                 <h2 className="text-lg font-bold text-neutral-900">3. Liability Limits</h2>
                 <p>
-                  Picket's verification reports (including Bot Index and status ratings) are recommendations based on statistical behavioral telemetry. Picket is not responsible for ultimate hiring decisions or any claims related to applicant screening results.
+                  Picket's screening reports (including AI Risk scores and status ratings) are recommendations based on resume, profile, and typing checks. Picket is not responsible for final hiring decisions.
                 </p>
               </div>
             </div>

@@ -37,12 +37,14 @@ export default function PoWChallenge({ candidateId, candidate: initialCandidate,
   const handleSubmit = async () => {
     setIsSubmitting(true);
     const timeTaken = Date.now() - startTime;
-    logEvent('submit', { finalAnswer: answer, timeTaken });
+    const submitEvent = { event: 'submit', timestamp: Date.now(), data: { finalAnswer: answer, timeTaken } };
+    const finalLogs = [...logs, submitEvent];
+    setLogs(finalLogs);
 
     try {
       await api.patch(`/api/candidates/${candidateId}/pow`, {
         answer,
-        interaction_logs: logs,
+        interaction_logs: finalLogs,
         time_taken: timeTaken,
       });
       setStep('success');
@@ -69,16 +71,16 @@ export default function PoWChallenge({ candidateId, candidate: initialCandidate,
         <Brain size={26} style={{ color: 'var(--text-body)' }} />
       </div>
       <div>
-        <h4 style={{ letterSpacing: '-0.32px' }}>Human Verification Required</h4>
+        <h4 style={{ letterSpacing: '-0.32px' }}>Check</h4>
         <p className="text-[14px] mt-2 leading-relaxed max-w-xs mx-auto" style={{ color: 'var(--text-body)' }}>
-          Complete a brief logic challenge to confirm you're human. Your interaction patterns are measured.
+          Answer one short question to confirm your application.
         </p>
       </div>
       <button
         onClick={() => { setStep('challenge'); logEvent('start_challenge'); }}
         className="btn-primary w-full justify-center"
       >
-        Start Challenge
+        Start
       </button>
     </div>
   );
@@ -87,9 +89,9 @@ export default function PoWChallenge({ candidateId, candidate: initialCandidate,
     <div className="p-12 text-center flex flex-col items-center gap-4">
       <CheckCircle size={48} style={{ color: 'var(--badge-green-text)' }} />
       <div>
-        <h4 style={{ letterSpacing: '-0.32px' }}>Verified!</h4>
+        <h4 style={{ letterSpacing: '-0.32px' }}>Done!</h4>
         <p className="text-[14px] mt-1" style={{ color: 'var(--text-body)' }}>
-          Your application is being processed by our agents.
+          Thanks! Your application has been updated.
         </p>
       </div>
     </div>
@@ -109,12 +111,12 @@ export default function PoWChallenge({ candidateId, candidate: initialCandidate,
               letterSpacing: '0.5px',
             }}
           >
-            Proof of Work
+            Check
           </span>
         </div>
         <span className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
           <Clock size={12} />
-          Live tracking
+          Active
         </span>
       </div>
 
@@ -126,7 +128,7 @@ export default function PoWChallenge({ candidateId, candidate: initialCandidate,
           className="mono-label mb-3"
           style={{ color: 'var(--badge-blue-text)' }}
         >
-          Logic Challenge
+          Question
         </p>
         <p className="text-[14px] leading-relaxed mb-4" style={{ color: 'var(--text-body)' }}>
           {candidate?.pow_data?.question || 'In a sequence of numbers, if the first is 3, the second is 6, and the third is 9… What is the fifth?'}
@@ -144,7 +146,7 @@ export default function PoWChallenge({ candidateId, candidate: initialCandidate,
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        {[{ label: 'Latency', value: '24ms' }, { label: 'Entropy', value: '0.842' }].map(s => (
+        {[{ label: 'Speed', value: '24ms' }, { label: 'Rhythm', value: '0.842' }].map(s => (
           <div
             key={s.label}
             className="rounded-md px-4 py-3"
@@ -170,7 +172,7 @@ export default function PoWChallenge({ candidateId, candidate: initialCandidate,
         disabled={isSubmitting || !answer}
         className="btn-primary justify-center"
       >
-        {isSubmitting ? 'Analyzing…' : 'Submit Verification'}
+        {isSubmitting ? 'Checking…' : 'Submit'}
       </button>
     </div>
   );

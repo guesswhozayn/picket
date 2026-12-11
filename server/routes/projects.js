@@ -65,7 +65,11 @@ router.patch('/:id', async (req, res) => {
       Object.entries(req.body).filter(([k]) => allowed.includes(k))
     );
 
-    const project = await Project.findByIdAndUpdate(req.params.id, update, { new: true });
+    const project = await Project.findOneAndUpdate(
+      { _id: req.params.id, createdBy: req.user._id },
+      update,
+      { new: true }
+    );
     if (!project) return res.status(404).json({ error: 'Project not found' });
     res.json(await withStats(project));
   } catch (err) {

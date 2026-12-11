@@ -7,44 +7,44 @@ import PicketLogo from '../common/PicketLogo';
 export default function HowItWorksPage({ onBack }) {
   const steps = [
     {
-      title: 'Resume Ingestion',
+      title: 'Upload',
       icon: UploadCloud,
       color: '#0068d6',
       bg: '#ebf5ff',
-      desc: 'Recruiters upload applicant resumes in PDF or DOCX format. Picket parses the text instantly to isolate details, claimed credentials, and skill sets.',
-      detail: 'Includes advanced sanitization checks to find invisible prompt injection phrases trying to override evaluations.'
+      desc: 'Upload one resume or a whole batch in PDF format. Picket reads the text right away.',
+      detail: 'Also checks for hidden text tricks meant to fool automated screeners.'
     },
     {
-      title: 'Asynchronous Queueing',
+      title: 'Queue',
       icon: Zap,
       color: '#a81d78',
       bg: '#fef0f9',
-      desc: 'To prevent application lag, candidate text is queued via BullMQ powered by a Redis data layer. Background workers pick up tasks sequentially.',
-      detail: 'Guarantees the dashboard remains responsive even during high-volume application spikes.'
+      desc: 'Resumes are checked automatically in the background so your dashboard stays fast.',
+      detail: 'Handles busy hiring seasons without slowing your team down.'
     },
     {
-      title: 'Parallel Agent Verification',
+      title: 'Checks',
       icon: Cpu,
       color: '#1a7f4b',
       bg: '#f0faf5',
-      desc: 'Three independent AI agents audit the candidate in parallel: analyzing writing structures, performing social footprint audits, and designing tests.',
-      detail: 'The synthetic detector checks language entropy, while the social crawler checks Github/LinkedIn footprints.'
+      desc: 'Picket checks writing style for AI patterns, looks up public profiles, and prepares a short question.',
+      detail: 'Runs all checks at once and saves clear notes for your team.'
     },
     {
-      title: 'Verification Verdicts',
+      title: 'Results',
       icon: Shield,
       color: '#d66800',
       bg: '#fff7eb',
-      desc: 'Agents combine their scores to determine Bot Index values. High signal profiles are approved, while suspicious ones are flagged.',
-      detail: 'Status indicators like High Signal, Audit Required, and High Noise let recruiters sort candidates instantly.'
+      desc: 'Each applicant gets a simple status so you know who to interview first.',
+      detail: 'Labels like Strong, Flagged, and Weak make sorting easy.'
     },
     {
-      title: 'Interactive Proof of Work Check',
+      title: 'Verify',
       icon: Mail,
       color: '#c53030',
       bg: '#fff5f4',
-      desc: 'If a candidate requires auditing, Picket emails them a custom logic puzzle. Telemetry tracking evaluates their keystroke rhythm.',
-      detail: 'Blocks auto-paste bots and scripted submissions. Real human developers pass easily in under two minutes.'
+      desc: 'Qualified applicants get a link to a short question. Picket checks that they typed their own answer.',
+      detail: 'Catches copy-pasted AI answers. Genuine applicants finish in under two minutes.'
     }
   ];
 
@@ -74,12 +74,12 @@ export default function HowItWorksPage({ onBack }) {
 
       <main className="flex-1 max-w-[900px] mx-auto w-full px-6 py-16">
         <div className="text-center max-w-xl mx-auto mb-16">
-          <span className="text-xs font-mono font-bold text-blue-600 uppercase tracking-wider">Operational Pipeline</span>
+          <span className="text-xs font-mono font-bold text-blue-600 uppercase tracking-wider">How It Works</span>
           <h1 className="text-4xl font-extrabold tracking-tight text-neutral-900 mt-2 mb-4 leading-none">
             How Picket Screens Candidates
           </h1>
           <p className="text-sm text-neutral-600 leading-relaxed">
-            Our multi-layered background verification runs automatically. Here is a walkthrough of the candidate screening journey.
+            Every resume goes through five quick, automatic steps.
           </p>
         </div>
 

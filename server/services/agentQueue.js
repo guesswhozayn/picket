@@ -1,12 +1,9 @@
 const { Queue, Worker } = require('bullmq');
 const Candidate = require('../models/Candidate');
-const dotenv = require('dotenv');
-const mongoose = require('mongoose');
 const IORedis = require('ioredis');
+const config = require('../config/env');
 
-dotenv.config();
-
-const redisUrl = process.env.REDIS_URL ? process.env.REDIS_URL.replace(/^"|"$/g, '').trim() : null;
+const redisUrl = config.REDIS_URL ? config.REDIS_URL.replace(/^"|"$/g, '').trim() : null;
 
 const redisOptions = {
   maxRetriesPerRequest: null,

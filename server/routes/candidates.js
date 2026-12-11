@@ -3,6 +3,25 @@ const router = express.Router();
 const multer = require('multer');
 const { PDFParse } = require('pdf-parse');
 const Candidate = require('../models/Candidate');
+const Project = require('../models/Project');
+const { generatePoWChallenge } = require('../services/agents/powAgent');
+
+const DEFAULT_POW_CHALLENGE = {
+  type: 'logic_arithmetic',
+  question: 'In a sequence of numbers, if the first is 3, the second is 6, and the third is 9… What is the fifth?',
+  answer: '15',
+};
+
+async function canAccessCandidate(candidate, userId) {
+  if (candidate.uploadedBy && candidate.uploadedBy.toString() === userId.toString()) {
+    return true;
+  }
+  if (candidate.projectId) {
+    const project = await Project.findOne({ _id: candidate.projectId, createdBy: userId }).select('_id');
+    return Boolean(project);
+  }
+  return false;
+}
 
 async function parsePdfBuffer(buffer) {
   const parser = new PDFParse({ data: buffer });
@@ -57,11 +76,7 @@ router.post('/upload', requireAuth, upload.single('resume'), async (req, res) =>
       }
     }
 
-    const { generatePoWChallenge } = require('../services/agents/powAgent');
-    const Project = require('../models/Project');
-
-
-    let pow_challenge = { type: 'logic_arithmetic', question: 'In a sequence of numbers, if the first is 3, the second is 6, and the third is 9… What is the fifth?', answer: '15' };
+    let pow_challenge = DEFAULT_POW_CHALLENGE;
     if (projectId) {
       const project = await Project.findById(projectId);
       if (project) {
@@ -106,6 +121,14 @@ router.post('/bulk-upload', requireAuth, upload.array('resumes', 20), async (req
     const names  = Array.isArray(rawNames)  ? rawNames  : rawNames.split('|||');
     const emails = Array.isArray(rawEmails) ? rawEmails : rawEmails.split('|||');
 
+    let pow_challenge = DEFAULT_POW_CHALLENGE;
+    if (projectId) {
+      const project = await Project.findById(projectId);
+      if (project) {
+        pow_challenge = await generatePoWChallenge(project);
+      }
+    }
+
     const results = [];
 
     for (let i = 0; i < req.files.length; i++) {
@@ -130,6 +153,11 @@ router.post('/bulk-upload', requireAuth, upload.array('resumes', 20), async (req
           email,
           raw_resume_text,
           pipeline_status: 'processing',
+          pow_data: {
+            challenge_type: pow_challenge.type,
+            question: pow_challenge.question,
+            expected_answer: pow_challenge.answer,
+          },
           ...(projectId ? { projectId } : {}),
           uploadedBy: req.user._id,
         });
@@ -153,8 +181,6 @@ router.post('/bulk-upload', requireAuth, upload.array('resumes', 20), async (req
 
 router.get('/', requireAuth, async (req, res) => {
   try {
-    const Project = require('../models/Project');
-
     const userProjects = await Project.find({ createdBy: req.user._id }).select('_id');
     const projectIds = userProjects.map(p => p._id);
 
@@ -188,6 +214,9 @@ router.get('/:id', requireAuth, async (req, res) => {
     if (!candidate) {
       return res.status(404).json({ error: 'Candidate not found' });
     }
+    if (!(await canAccessCandidate(candidate, req.user._id))) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
     res.json(candidate);
   } catch (error) {
     res.status(500).json({ error: 'Server error' });
@@ -202,7 +231,8 @@ router.patch('/:id/pow', async (req, res) => {
       return res.status(404).json({ error: 'Candidate not found' });
     }
 
-    const expected = (candidate.pow_data?.expected_answer || '').trim().toLowerCase();
+    candidate.pow_data = candidate.pow_data || {};
+    const expected = (candidate.pow_data.expected_answer || '').trim().toLowerCase();
     const submitted = (answer || '').trim().toLowerCase();
     const isCorrect = expected && submitted === expected;
     const score = isCorrect ? 100 : 0;
@@ -267,6 +297,12 @@ router.get('/public-assessment/:id', async (req, res) => {
 
 router.post('/:id/screen', requireAuth, async (req, res) => {
   try {
+    const existing = await Candidate.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Candidate not found' });
+    if (!(await canAccessCandidate(existing, req.user._id))) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
     const candidate = await Candidate.findByIdAndUpdate(
       req.params.id,
       {
@@ -276,7 +312,6 @@ router.post('/:id/screen', requireAuth, async (req, res) => {
       },
       { new: true }
     );
-    if (!candidate) return res.status(404).json({ error: 'Candidate not found' });
 
     await addCandidateJob({ candidateId: candidate._id });
 
@@ -292,6 +327,7 @@ router.post('/:id/screen', requireAuth, async (req, res) => {
 router.delete('/orphans', requireAuth, async (req, res) => {
   try {
     const { deletedCount } = await Candidate.deleteMany({
+      uploadedBy: req.user._id,
       $or: [{ projectId: null }, { projectId: { $exists: false } }],
     });
     res.json({ message: `Removed ${deletedCount} orphaned candidate(s)`, deletedCount });

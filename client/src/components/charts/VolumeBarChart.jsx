@@ -1,10 +1,8 @@
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useMemo } from 'react';
 
 const CHART_HEIGHT = 120;
 
 export default function VolumeBarChart({ volumeByDay, days }) {
-  const barsRef = useRef([]);
-
   const filled = useMemo(() => {
     if (!volumeByDay?.length) return [];
 
@@ -22,21 +20,8 @@ export default function VolumeBarChart({ volumeByDay, days }) {
     return result;
   }, [volumeByDay, days]);
 
+  const total = useMemo(() => filled.reduce((sum, d) => sum + d.count, 0), [filled]);
   const max = useMemo(() => Math.max(...filled.map(d => d.count), 1), [filled]);
-
-  useEffect(() => {
-    barsRef.current.forEach((el, i) => {
-      if (!el) return;
-      el.style.transform = 'scaleY(0)';
-      el.style.transition = 'none';
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          el.style.transition = `transform ${0.3 + i * 0.015}s cubic-bezier(0.4, 0, 0.2, 1)`;
-          el.style.transform  = 'scaleY(1)';
-        });
-      });
-    });
-  }, [filled]);
 
   if (!volumeByDay) return (
     <div className="flex items-end gap-1" style={{ height: CHART_HEIGHT }}>
@@ -53,7 +38,7 @@ export default function VolumeBarChart({ volumeByDay, days }) {
     </div>
   );
 
-  if (filled.length === 0 || max <= 1) return (
+  if (filled.length === 0 || total === 0) return (
     <div
       className="flex items-center justify-center text-[12px]"
       style={{ height: CHART_HEIGHT, color: 'var(--text-placeholder)' }}
@@ -94,15 +79,12 @@ export default function VolumeBarChart({ volumeByDay, days }) {
               )}
 
               <div
-                ref={el => { barsRef.current[i] = el; }}
-                className="w-full rounded-t-sm"
+                className="w-full rounded-t-sm transition-all duration-300"
                 style={{
-                  height:           `${Math.max(heightPct, day.count > 0 ? 3 : 0)}%`,
-                  background:       day.count > 0 ? 'var(--badge-blue-text)' : 'var(--bg-hover)',
-                  transformOrigin:  'bottom',
-                  transform:        'scaleY(0)',
-                  opacity:          day.count > 0 ? 0.85 : 0.3,
-                  minHeight:        day.count > 0 ? '3px' : '1px',
+                  height:    `${Math.max(heightPct, day.count > 0 ? 3 : 0)}%`,
+                  background: day.count > 0 ? 'var(--badge-blue-text)' : 'var(--bg-hover)',
+                  opacity:    day.count > 0 ? 0.85 : 0.3,
+                  minHeight:  day.count > 0 ? '3px' : '1px',
                 }}
               />
             </div>

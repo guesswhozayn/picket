@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 
 const SEGMENTS = [
-  { key: 'high',     label: 'High Confidence',     color: 'var(--badge-green-text)', bg: 'var(--badge-green-bg)' },
-  { key: 'moderate', label: 'Moderate Confidence',  color: '#0068d6',                 bg: 'var(--badge-blue-bg)' },
-  { key: 'low',      label: 'Low Confidence',       color: 'var(--badge-red-text)',   bg: 'var(--badge-red-bg)' },
+  { key: 'high',     label: 'High',   color: 'var(--badge-green-text)', bg: 'var(--badge-green-bg)' },
+  { key: 'moderate', label: 'Medium', color: '#0068d6',                 bg: 'var(--badge-blue-bg)' },
+  { key: 'low',      label: 'Low',    color: 'var(--badge-red-text)',   bg: 'var(--badge-red-bg)' },
 ];
 
 const R = 52;

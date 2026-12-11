@@ -4,10 +4,6 @@
   --picket-mid:       #1E88E5;
   --picket-gradient:  linear-gradient(135deg, #26C6DA 0%, #1565C0 100%);
   --picket-glow:      rgba(38, 198, 218, 0.08);
-
-  --step-ingest:  #0a72ef;
-  --step-analyze: #de1d8d;
-  --step-signal:  #1a7f4b;
 }
 
 .gradient-text {
@@ -43,70 +39,6 @@
 [data-pk-delay="2"] { transition-delay: 0.2s; }
 [data-pk-delay="3"] { transition-delay: 0.3s; }
 [data-pk-delay="4"] { transition-delay: 0.45s; }
-[data-pk-delay="5"] { transition-delay: 0.6s; }
-
-.pk-connector {
-  height: 2px;
-  background: var(--picket-gradient);
-  width: 0;
-  flex: 1;
-  transition: width 1.0s cubic-bezier(0.16, 1, 0.3, 1);
-  max-width: 120px;
-}
-.pk-connector.pk-visible {
-  width: 100%;
-  background: linear-gradient(90deg, #1565C0, #26C6DA, #1565C0);
-  background-size: 200% 100%;
-  animation: pk-flow 2s linear infinite;
-}
-
-@keyframes pk-flow {
-  0% { background-position: 0% 0%; }
-  100% { background-position: -200% 0%; }
-}
-
-@keyframes pk-spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-.pk-spin-logo {
-  animation: pk-spin 20s linear infinite;
-}
-
-@keyframes pk-badge-pulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.45; }
-}
-.pk-badge-pulse {
-  animation: pk-badge-pulse 2s ease-in-out infinite;
-}
-
-@keyframes pk-blink {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.2; }
-}
-.pk-live-dot {
-  display: inline-block;
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: #1a7f4b;
-  animation: pk-blink 1.4s ease-in-out infinite;
-}
-
-@keyframes pk-marquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-.pk-marquee-track {
-  animation: pk-marquee 22s linear infinite;
-  display: flex;
-  gap: 48px;
-  white-space: nowrap;
-}
-.pk-marquee-wrap {
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
-}
 
 .pk-card-hover {
   transition: box-shadow 0.18s ease, transform 0.18s ease;
@@ -122,15 +54,6 @@
   transform: translateY(-2px);
   transition: transform 0.2s ease;
 }
-
-@keyframes pk-row-in {
-  from { opacity: 0; transform: translateX(-8px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-.pk-row-1 { animation: pk-row-in 0.4s 0.2s both ease-out; }
-.pk-row-2 { animation: pk-row-in 0.4s 0.45s both ease-out; }
-.pk-row-3 { animation: pk-row-in 0.4s 0.7s both ease-out; }
-.pk-row-4 { animation: pk-row-in 0.4s 0.95s both ease-out; }
 
 @keyframes spin-slow {
   from { transform: rotate(0deg); }

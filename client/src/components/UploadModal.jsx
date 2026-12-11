@@ -1,13 +1,10 @@
 import { useState, useCallback, useRef } from 'react';
-import api from '../api';
+import api, { fetchProjects } from '../api';
 import {
   Upload, X, File, Loader, Briefcase,
   CheckCircle, AlertCircle, Trash2, Users,
 } from 'lucide-react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
-
-const fetchProjects = () =>
-  api.get('/api/projects').then(r => r.data);
 
 function guessName(filename) {
   return filename
@@ -45,7 +42,32 @@ function RoleSelect({ value, onChange, projects }) {
   );
 }
 
-/* ── Status icon for bulk rows ─────────────────────────────────────── */
+function RoleField({ initialProjectId, projectTitle, value, onChange, projects }) {
+  if (initialProjectId) {
+    return (
+      <div>
+        <label className="flex items-center gap-1.5 mb-1.5">
+          <Briefcase size={12} style={{ color: 'var(--text-placeholder)' }} />
+          Role
+        </label>
+        <div
+          className="flex items-center gap-2 px-3 py-2 rounded-md text-[13px]"
+          style={{ background: 'var(--bg-input)', boxShadow: 'var(--sh-ring)', color: 'var(--text-primary)' }}
+        >
+          <Briefcase size={13} style={{ color: 'var(--badge-blue-text)', flexShrink: 0 }} />
+          <span className="font-medium">{projectTitle ?? 'Current Role'}</span>
+          <span
+            className="ml-auto text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded"
+            style={{ background: 'var(--badge-blue-bg)', color: 'var(--badge-blue-text)', fontFamily: 'var(--font-mono)', letterSpacing: '0.3px' }}
+          >
+            locked
+          </span>
+        </div>
+      </div>
+    );
+  }
+  return <RoleSelect value={value} onChange={onChange} projects={projects} />;
+}
 function RowStatus({ status }) {
   if (status === 'uploading') return <Loader size={14} className="animate-spin" style={{ color: 'var(--badge-blue-text)' }} />;
   if (status === 'done')      return <CheckCircle size={14} style={{ color: 'var(--badge-green-text)' }} />;
@@ -80,9 +102,9 @@ export default function UploadModal({ onClose, projectId: initialProjectId, proj
   const roleId = initialProjectId || selectedRoleId;
 
   const invalidate = () => {
-    queryClient.invalidateQueries(['candidates']);
-    queryClient.invalidateQueries(['analytics']);
-    queryClient.invalidateQueries(['projects']);
+    queryClient.invalidateQueries({ queryKey: ['candidates'] });
+    queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    queryClient.invalidateQueries({ queryKey: ['projects'] });
   };
 
   const addBulkFiles = useCallback((fileList) => {
@@ -240,30 +262,13 @@ export default function UploadModal({ onClose, projectId: initialProjectId, proj
 
         {mode === 'single' && !showChallenge && (
           <form onSubmit={handleSingleUpload} className="p-6 flex flex-col gap-5 overflow-y-auto">
-
-            {initialProjectId ? (
-              <div>
-                <label className="flex items-center gap-1.5 mb-1.5">
-                  <Briefcase size={12} style={{ color: 'var(--text-placeholder)' }} />
-                  Role
-                </label>
-                <div
-                  className="flex items-center gap-2 px-3 py-2 rounded-md text-[13px]"
-                  style={{ background: 'var(--bg-input)', boxShadow: 'var(--sh-ring)', color: 'var(--text-primary)' }}
-                >
-                  <Briefcase size={13} style={{ color: 'var(--badge-blue-text)', flexShrink: 0 }} />
-                  <span className="font-medium">{projectTitle ?? 'Current Role'}</span>
-                  <span
-                    className="ml-auto text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded"
-                    style={{ background: 'var(--badge-blue-bg)', color: 'var(--badge-blue-text)', fontFamily: 'var(--font-mono)', letterSpacing: '0.3px' }}
-                  >
-                    locked
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <RoleSelect value={selectedRoleId} onChange={setSelectedRoleId} projects={projects} />
-            )}
+            <RoleField
+              initialProjectId={initialProjectId}
+              projectTitle={projectTitle}
+              value={selectedRoleId}
+              onChange={setSelectedRoleId}
+              projects={projects}
+            />
 
             <div>
               <label className="mb-1.5 block">Applicant Name</label>
@@ -317,7 +322,7 @@ export default function UploadModal({ onClose, projectId: initialProjectId, proj
               <button type="button" onClick={onClose} className="btn-secondary text-sm">Cancel</button>
               <button type="submit" disabled={isUploading} className="btn-primary gap-2 text-sm">
                 {isUploading ? <Loader size={14} className="animate-spin" /> : <Upload size={14} />}
-                {isUploading ? 'Analyzing profile…' : 'Upload & Screen'}
+                {isUploading ? 'Uploading…' : 'Upload & Screen'}
               </button>
             </div>
           </form>
@@ -336,7 +341,7 @@ export default function UploadModal({ onClose, projectId: initialProjectId, proj
                 Upload Complete
               </p>
               <p className="text-[13px] mt-1.5 max-w-xs leading-relaxed" style={{ color: 'var(--text-body)' }}>
-                Resume has been queued for screening. If the candidate passes AI verification, an assessment link will be sent to <strong>{email}</strong>.
+                Resume uploaded. If the applicant passes screening, we will email a quick check to <strong>{email}</strong>.
               </p>
             </div>
             <button onClick={onClose} className="btn-primary text-sm px-6">Close</button>
@@ -345,30 +350,13 @@ export default function UploadModal({ onClose, projectId: initialProjectId, proj
 
         {mode === 'bulk' && !bulkDone && (
           <div className="p-6 flex flex-col gap-5 overflow-y-auto">
-
-            {initialProjectId ? (
-              <div>
-                <label className="flex items-center gap-1.5 mb-1.5">
-                  <Briefcase size={12} style={{ color: 'var(--text-placeholder)' }} />
-                  Role
-                </label>
-                <div
-                  className="flex items-center gap-2 px-3 py-2 rounded-md text-[13px]"
-                  style={{ background: 'var(--bg-input)', boxShadow: 'var(--sh-ring)', color: 'var(--text-primary)' }}
-                >
-                  <Briefcase size={13} style={{ color: 'var(--badge-blue-text)', flexShrink: 0 }} />
-                  <span className="font-medium">{projectTitle ?? 'Current Role'}</span>
-                  <span
-                    className="ml-auto text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded"
-                    style={{ background: 'var(--badge-blue-bg)', color: 'var(--badge-blue-text)', fontFamily: 'var(--font-mono)', letterSpacing: '0.3px' }}
-                  >
-                    locked
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <RoleSelect value={selectedRoleId} onChange={setSelectedRoleId} projects={projects} />
-            )}
+            <RoleField
+              initialProjectId={initialProjectId}
+              projectTitle={projectTitle}
+              value={selectedRoleId}
+              onChange={setSelectedRoleId}
+              projects={projects}
+            />
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
@@ -406,7 +394,7 @@ export default function UploadModal({ onClose, projectId: initialProjectId, proj
                     <Users size={16} style={{ color: bulkRows.length ? 'var(--badge-blue-text)' : 'var(--text-muted)' }} />
                   </div>
                   <p className="text-[13px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                    {bulkRows.length ? `${bulkRows.length} file${bulkRows.length !== 1 ? 's' : ''} selected - click to add more` : 'Click or drag PDFs here'}
+                    {bulkRows.length ? `${bulkRows.length} file${bulkRows.length !== 1 ? 's' : ''} selected, click to add more` : 'Click or drag PDFs here'}
                   </p>
                   <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                     Names are auto-detected from filenames · Add emails per row below
@@ -488,7 +476,7 @@ export default function UploadModal({ onClose, projectId: initialProjectId, proj
             <div className="flex items-center justify-between pt-1">
               <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
                 {bulkRows.length > 0
-                  ? `${bulkRows.length} resume${bulkRows.length !== 1 ? 's' : ''} · PoW verification skipped for internal uploads`
+                  ? `${bulkRows.length} resume${bulkRows.length !== 1 ? 's' : ''} · Quick check skipped for bulk uploads`
                   : 'No files added yet'}
               </p>
               <div className="flex gap-3">
@@ -523,7 +511,7 @@ export default function UploadModal({ onClose, projectId: initialProjectId, proj
               </p>
               <p className="text-[13px] mt-1" style={{ color: 'var(--text-body)' }}>
                 {doneCount > 0 && `${doneCount} applicant${doneCount !== 1 ? 's' : ''} added to the screening queue.`}
-                {errorCount > 0 && ` ${errorCount} failed - check emails or retry.`}
+                {errorCount > 0 && ` ${errorCount} failed. Check emails or retry.`}
               </p>
             </div>
             <button onClick={onClose} className="btn-primary text-sm">Done</button>

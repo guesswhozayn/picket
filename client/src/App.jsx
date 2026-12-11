@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useState, useEffect, createContext, useContext } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import api, { BASE_URL } from './api';
+import { BASE_URL, fetchProjects } from './api';
 import { io } from 'socket.io-client';
 import UploadModal from './components/UploadModal';
 import ProjectsView from './components/ProjectsView';
@@ -110,12 +110,10 @@ function ThemeToggle() {
 }
 
 /* ── Dashboard shell ─────────────────────────────────────────────── */
-const fetchProjects = () =>
-  api.get('/api/projects').then(r => r.data);
-
 function Dashboard() {
-  const [view, setView] = useState('projects'); // 'projects' | 'project-detail' | 'candidates' | 'analytics'
+  const [view, setView] = useState('projects'); // 'projects' | 'project-detail' | 'candidates' | 'analytics' | 'settings' | 'docs'
   const [selectedProject, setSelectedProject] = useState(null);
+  const [globalSearch, setGlobalSearch] = useState('');
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
@@ -128,7 +126,7 @@ function Dashboard() {
   const activeCount = projects.filter(p => p.status === 'active').length;
 
   const goToProject   = (p) => { setSelectedProject(p); setView('project-detail'); };
-  const goToProjects  = () => { setView('projects'); };
+  const goToProjects  = () => { setSelectedProject(null); setView('projects'); };
   const goToCandidates = () => { setView('candidates'); };
   const goToAnalytics  = () => { setView('analytics'); };
   const goToSettings   = () => { setView('settings'); };
@@ -190,7 +188,7 @@ function Dashboard() {
             onClick={goToCandidates}
           />
           <NavLink icon={Activity} label="Analytics" active={view === 'analytics'} onClick={goToAnalytics} />
-          <NavLink icon={BookOpen} label="Documentation" active={view === 'docs'} onClick={() => setView('docs')} />
+          <NavLink icon={BookOpen} label="Docs" active={view === 'docs'} onClick={() => setView('docs')} />
           {projects.length > 0 && (
             <div className="pt-3">
               <p className="mono-label px-3 py-2">Recent</p>
@@ -239,6 +237,11 @@ function Dashboard() {
               />
               <input
                 type="text"
+                value={globalSearch}
+                onChange={(e) => {
+                  setGlobalSearch(e.target.value);
+                  if (view !== 'candidates') setView('candidates');
+                }}
                 placeholder="Search candidates…"
                 className="pl-9 pr-4 py-1.5 text-sm"
                 style={{ width: '240px' }}
@@ -260,7 +263,7 @@ function Dashboard() {
               />
             </button>
 
-            <ProfileMenu />
+            <ProfileMenu onOpenSettings={goToSettings} />
           </div>
         </header>
 
@@ -283,6 +286,7 @@ function Dashboard() {
             {view === 'candidates' && (
               <CandidatesPage
                 projectId={selectedProject?._id}
+                initialSearch={globalSearch}
                 socket={socket}
                 onBack={selectedProject ? () => setView('project-detail') : goToProjects}
                 onUpload={() => setIsUploadModalOpen(true)}
@@ -352,12 +356,11 @@ function App() {
     );
   }
 
-  return (
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        {user ? (
-          <Dashboard />
-        ) : authMode === 'landing' ? (
+  const renderPublicView = () => {
+    const backToLanding = () => setAuthMode('landing');
+    switch (authMode) {
+      case 'landing':
+        return (
           <LandingPage
             onStartHiring={() => setAuthMode('register')}
             onLogin={() => setAuthMode('login')}
@@ -368,24 +371,28 @@ function App() {
             onDemo={() => setAuthMode('demo')}
             onLegal={(tab) => { setLegalTab(tab || 'privacy'); setAuthMode('legal'); }}
           />
-        ) : authMode === 'docs' ? (
-          <DocsPage initialSection={docsSection} onBack={() => setAuthMode('landing')} />
-        ) : authMode === 'how-it-works' ? (
-          <HowItWorksPage onBack={() => setAuthMode('landing')} />
-        ) : authMode === 'ai-agents' ? (
-          <AIAgentsPage onBack={() => setAuthMode('landing')} />
-        ) : authMode === 'features' ? (
-          <FeaturesPage onBack={() => setAuthMode('landing')} />
-        ) : authMode === 'demo' ? (
-          <DemoPage onBack={() => setAuthMode('landing')} />
-        ) : authMode === 'legal' ? (
-          <LegalPage initialTab={legalTab} onBack={() => setAuthMode('landing')} />
-        ) : (
-          <AuthPages
-            initialView={authMode}
-            onBack={() => setAuthMode('landing')}
-          />
-        )}
+        );
+      case 'docs':
+        return <DocsPage initialSection={docsSection} onBack={backToLanding} />;
+      case 'how-it-works':
+        return <HowItWorksPage onBack={backToLanding} />;
+      case 'ai-agents':
+        return <AIAgentsPage onBack={backToLanding} />;
+      case 'features':
+        return <FeaturesPage onBack={backToLanding} />;
+      case 'demo':
+        return <DemoPage onBack={backToLanding} />;
+      case 'legal':
+        return <LegalPage initialTab={legalTab} onBack={backToLanding} />;
+      default:
+        return <AuthPages initialView={authMode} onBack={backToLanding} />;
+    }
+  };
+
+  return (
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        {user ? <Dashboard /> : renderPublicView()}
       </QueryClientProvider>
     </ThemeProvider>
   );

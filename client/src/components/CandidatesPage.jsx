@@ -1,32 +1,10 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import api from '../api';
-import {
-  Activity, CheckCircle, XCircle, AlertTriangle,
-  ArrowUpDown, ArrowUp, ArrowDown,
-  Briefcase, Plus, Users,
-  ChevronLeft, RefreshCw,
-} from 'lucide-react';
+import api, { fetchCandidates, fetchProject, fetchProjects } from '../api';
+import { Briefcase, Plus, Users, ChevronLeft, RefreshCw } from 'lucide-react';
 import CandidatesToolbar from './CandidatesToolbar';
 import CandidateDrawer from './CandidateDrawer';
-
-const fetchCandidates = (projectId) => {
-  const url = projectId
-    ? `/api/candidates?projectId=${projectId}`
-    : '/api/candidates';
-  return api.get(url).then(r => r.data);
-};
-
-const fetchProject = (id) =>
-  id ? api.get(`/api/projects/${id}`).then(r => r.data) : null;
-
-const STAGE_META = {
-  processing:     { label: 'Under Review',    bg: 'var(--badge-blue-bg)',    text: 'var(--badge-blue-text)',    Icon: Activity,      animate: true  },
-  high_signal:    { label: 'Strong Match',    bg: 'var(--badge-green-bg)',   text: 'var(--badge-green-text)',   Icon: CheckCircle,   animate: false },
-  audit_required: { label: 'Needs Attention', bg: 'var(--badge-pink-bg)',    text: 'var(--badge-pink-text)',    Icon: AlertTriangle, animate: false },
-  high_noise:     { label: 'Poor Match',      bg: 'var(--badge-red-bg)',     text: 'var(--badge-red-text)',     Icon: AlertTriangle, animate: false },
-  rejected:       { label: 'Declined',        bg: 'var(--badge-neutral-bg)', text: 'var(--badge-neutral-text)', Icon: XCircle,       animate: false },
-};
+import { STAGE_META, getScoreTheme, SortButton, sortCandidates } from './PipelineShared';
 
 function scoreBand(score) {
   if (score < 30) return 'low';
@@ -34,38 +12,13 @@ function scoreBand(score) {
   return 'high';
 }
 
-function SortButton({ label, colKey, sortKey, sortDir, onSort }) {
-  const active = sortKey === colKey;
-  const Icon = active ? (sortDir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
-  return (
-    <button
-      onClick={() => onSort(colKey)}
-      className="flex items-center gap-1 text-[11px] font-medium uppercase"
-      style={{
-        fontFamily: 'var(--font-mono)',
-        letterSpacing: '0.4px',
-        color: active ? 'var(--text-primary)' : 'var(--text-muted)',
-        background: 'transparent', border: 'none', cursor: 'pointer',
-      }}
-      onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-primary)'; }}
-      onMouseLeave={e => { e.currentTarget.style.color = active ? 'var(--text-primary)' : 'var(--text-muted)'; }}
-    >
-      {label} <Icon size={10} />
-    </button>
-  );
-}
-
 /* ── Candidate row ──────────────────────────────────────────────────── */
 function CandidateRow({ candidate, onOpen, onScreen, showProject, projectTitle }) {
   const score = Math.round(candidate.synthetic_probability * 100);
   const stage = STAGE_META[candidate.pipeline_status] ?? STAGE_META.rejected;
+  const theme = getScoreTheme(score);
   const { Icon: StageIcon, animate } = stage;
   const [hovered, setHovered] = useState(false);
-
-  const scoreColor  = score < 30 ? 'var(--badge-green-text)' : score < 70 ? '#0068d6' : 'var(--badge-red-text)';
-  const scoreBgVar  = score < 30 ? '--badge-green-bg'  : score < 70 ? '--badge-blue-bg'  : '--badge-red-bg';
-  const scoreTextVar= score < 30 ? '--badge-green-text' : score < 70 ? '--badge-blue-text' : '--badge-red-text';
-  const scoreLabel  = score < 30 ? 'High Confidence' : score < 70 ? 'Moderate' : 'Low Confidence';
 
   const submittedAt = candidate.createdAt
     ? new Date(candidate.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -117,13 +70,13 @@ function CandidateRow({ candidate, onOpen, onScreen, showProject, projectTitle }
           <div className="h-1 rounded-full" style={{ background: 'var(--bg-hover)', width: '64px' }}>
             <div
               className="h-1 rounded-full"
-              style={{ width: `${score}%`, background: scoreColor, transition: 'width 0.4s ease' }}
+              style={{ width: `${score}%`, background: theme.bar, transition: 'width 0.4s ease' }}
             />
           </div>
           <span
             className="text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-full"
-            style={{ background: `var(${scoreBgVar})`, color: `var(${scoreTextVar})`, minWidth: '40px', textAlign: 'center' }}
-            title={scoreLabel}
+            style={{ background: theme.bg, color: theme.text, minWidth: '40px', textAlign: 'center' }}
+            title={theme.label}
           >
             {score}%
           </span>
@@ -163,7 +116,7 @@ function CandidateRow({ candidate, onOpen, onScreen, showProject, projectTitle }
           <button
             onClick={(e) => { e.stopPropagation(); onScreen(candidate._id); }}
             title="Re-screen this applicant"
-            className="p-1.5 rounded-md opacity-0 group-hover:opacity-100"
+            className="p-1.5 rounded-md"
             style={{
               background: 'none', border: 'none', cursor: 'pointer',
               color: 'var(--text-placeholder)',
@@ -203,11 +156,11 @@ function SkeletonRows() {
   ));
 }
 
-function EmptyState({ filtered, onClear, onUpload }) {
+function EmptyState({ filtered, colSpan = 7, onClear, onUpload }) {
   if (filtered) {
     return (
       <tr>
-        <td colSpan={6}>
+        <td colSpan={colSpan}>
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <p className="text-[14px] font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
               No applicants match your filters
@@ -227,7 +180,7 @@ function EmptyState({ filtered, onClear, onUpload }) {
 
   return (
     <tr>
-      <td colSpan={6}>
+      <td colSpan={colSpan}>
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div
             className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"
@@ -239,7 +192,7 @@ function EmptyState({ filtered, onClear, onUpload }) {
             No applicants yet
           </p>
           <p className="text-[13px] mb-5 max-w-xs" style={{ color: 'var(--text-body)' }}>
-            Add your first resume above to begin screening with AI.
+            Upload a resume to start screening.
           </p>
           {onUpload && (
             <button onClick={onUpload} className="btn-primary gap-2 text-sm">
@@ -253,7 +206,7 @@ function EmptyState({ filtered, onClear, onUpload }) {
   );
 }
 
-export default function CandidatesPage({ projectId, onBack, onUpload, socket }) {
+export default function CandidatesPage({ projectId, initialSearch = '', onBack, onUpload, socket }) {
   const qc = useQueryClient();
 
   const { data: rawCandidates = [], isLoading, refetch } = useQuery({
@@ -274,7 +227,23 @@ export default function CandidatesPage({ projectId, onBack, onUpload, socket }) 
     staleTime: 30_000,
   });
 
-  const [search, setSearch] = useState('');
+  const { data: allProjects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: fetchProjects,
+    enabled: !projectId,
+    staleTime: 30_000,
+  });
+
+  const projectTitleById = useMemo(() => {
+    const map = {};
+    allProjects.forEach(p => { map[p._id] = p.title; });
+    return map;
+  }, [allProjects]);
+
+  const [search, setSearch] = useState(initialSearch);
+  useEffect(() => {
+    if (initialSearch) setSearch(initialSearch);
+  }, [initialSearch]);
   const [stageFilter, setStageFilter] = useState([]);
   const [scoreFilter, setScoreFilter] = useState([]);
   const [sortKey, setSortKey] = useState('name');
@@ -315,27 +284,7 @@ export default function CandidatesPage({ projectId, onBack, onUpload, socket }) 
       });
     }
 
-    list.sort((a, b) => {
-      let av, bv;
-      if (sortKey === 'score') {
-        av = a.synthetic_probability; bv = b.synthetic_probability;
-        return sortDir === 'asc' ? av - bv : bv - av;
-      }
-      if (sortKey === 'date') {
-        av = new Date(a.createdAt ?? 0); bv = new Date(b.createdAt ?? 0);
-        return sortDir === 'asc' ? av - bv : bv - av;
-      }
-      if (sortKey === 'stage') {
-        const ORDER = ['processing', 'high_signal', 'audit_required', 'high_noise', 'rejected'];
-        av = ORDER.indexOf(a.pipeline_status); bv = ORDER.indexOf(b.pipeline_status);
-        return sortDir === 'asc' ? av - bv : bv - av;
-      }
-
-      av = a.name?.toLowerCase() ?? ''; bv = b.name?.toLowerCase() ?? '';
-      return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
-    });
-
-    return list;
+    return sortCandidates(list, sortKey, sortDir);
   }, [candidates, debouncedSearch, stageFilter, scoreFilter, sortKey, sortDir]);
 
   const handleSort = useCallback((key) => {
@@ -350,8 +299,8 @@ export default function CandidatesPage({ projectId, onBack, onUpload, socket }) 
   const handleScreen = useCallback(async (candidateId) => {
     try {
       await api.post(`/api/candidates/${candidateId}/screen`);
-      qc.invalidateQueries(['candidates', projectId ?? 'all']);
-      qc.invalidateQueries(['analytics']);
+      qc.invalidateQueries({ queryKey: ['candidates', projectId ?? 'all'] });
+      qc.invalidateQueries({ queryKey: ['analytics'] });
     } catch (err) {
       alert(err.response?.data?.error || 'Failed to trigger screening');
     }
@@ -383,7 +332,7 @@ export default function CandidatesPage({ projectId, onBack, onUpload, socket }) 
             <p className="text-[15px] mt-2 leading-relaxed" style={{ color: 'var(--text-body)' }}>
               {projectId && project
                 ? `${project.title} · ${project.location}`
-                : 'Viewing all candidates across all projects'}
+                : 'All candidates across your jobs'}
             </p>
           </div>
 
@@ -429,8 +378,8 @@ export default function CandidatesPage({ projectId, onBack, onUpload, socket }) 
                 <th className="px-4 py-2.5 text-left">
                   <SortButton label="Stage"     colKey="stage" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                 </th>
-                <th className="px-4 py-2.5 text-left hidden sm:table-cell" title="Likelihood that this profile is synthetically or AI-generated (lower is safer)">
-                  <SortButton label="AI Risk" colKey="score" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                <th className="px-4 py-2.5 text-left hidden sm:table-cell" title="Chance this resume was written by AI (lower is better)">
+                  <SortButton label="Risk" colKey="score" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                 </th>
                 {showProject && (
                   <th className="px-4 py-2.5 text-left hidden md:table-cell">
@@ -446,9 +395,10 @@ export default function CandidatesPage({ projectId, onBack, onUpload, socket }) 
                 <th className="px-4 py-2.5 text-left hidden lg:table-cell pr-5">
                   <span className="text-[11px] font-medium uppercase"
                     style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.4px', color: 'var(--text-muted)' }}>
-                    Review Log
+                    Notes
                   </span>
                 </th>
+                <th className="px-3 py-2.5" style={{ width: '44px' }} />
               </tr>
             </thead>
             <tbody>
@@ -457,6 +407,7 @@ export default function CandidatesPage({ projectId, onBack, onUpload, socket }) 
               ) : filtered.length === 0 ? (
                 <EmptyState
                   filtered={!!isFiltered}
+                  colSpan={showProject ? 7 : 6}
                   onClear={clearFilters}
                   onUpload={onUpload}
                 />
@@ -468,7 +419,7 @@ export default function CandidatesPage({ projectId, onBack, onUpload, socket }) 
                       onOpen={setDrawerCandidate}
                       onScreen={handleScreen}
                       showProject={showProject}
-                      projectTitle={project?.title}
+                      projectTitle={projectId ? project?.title : projectTitleById[c.projectId]}
                     />
                     {i < filtered.length - 1 && (
                       <tr aria-hidden="true">
@@ -486,7 +437,7 @@ export default function CandidatesPage({ projectId, onBack, onUpload, socket }) 
       {drawerCandidate && (
         <CandidateDrawer
           candidate={drawerCandidate}
-          projectTitle={project?.title}
+          projectTitle={projectId ? project?.title : projectTitleById[drawerCandidate.projectId]}
           onClose={() => setDrawerCandidate(null)}
         />
       )}

@@ -2,17 +2,17 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Search, X, ChevronDown } from 'lucide-react';
 
 const STAGE_OPTIONS = [
-  { value: 'processing',     label: 'Under Review'    },
-  { value: 'high_signal',    label: 'Strong Match'    },
-  { value: 'audit_required', label: 'Needs Attention' },
-  { value: 'high_noise',     label: 'Poor Match'      },
-  { value: 'rejected',       label: 'Declined'        },
+  { value: 'processing',     label: 'Reviewing' },
+  { value: 'high_signal',    label: 'Strong'    },
+  { value: 'audit_required', label: 'Flagged'   },
+  { value: 'high_noise',     label: 'Weak'      },
+  { value: 'rejected',       label: 'Declined'  },
 ];
 
 const SCORE_OPTIONS = [
-  { value: 'low',    label: 'High Confidence (0–30%)'   },
-  { value: 'medium', label: 'Moderate Confidence (31–69%)' },
-  { value: 'high',   label: 'Low Confidence (70–100%)'  },
+  { value: 'low',    label: 'High (0 to 30%)'    },
+  { value: 'medium', label: 'Medium (31 to 69%)' },
+  { value: 'high',   label: 'Low (70 to 100%)'   },
 ];
 
 function FilterDropdown({ label, options, selected, onChange }) {

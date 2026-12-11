@@ -31,7 +31,10 @@ userSchema.methods.comparePassword = function (plain) {
 };
 
 userSchema.set('toJSON', {
-
+  transform: (_doc, ret) => {
+    delete ret.passwordHash;
+    return ret;
+  },
 });
 
 module.exports = mongoose.models.User || mongoose.model('User', userSchema);

@@ -1,14 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import api from '../api';
+import api, { fetchProject } from '../api';
 import {
   ChevronLeft, MapPin, Users2, Zap,
   ArrowRight, TrendingUp, CheckCircle, AlertTriangle, Trash2, Plus,
 } from 'lucide-react';
 import PipelineTable from './PipelineTable';
-
-const fetchProject = (id) =>
-  api.get(`/api/projects/${id}`).then(r => r.data);
 
 function StatCard({ label, value, loading, accentBg, accentText, icon: Icon }) {
   return (
@@ -78,9 +75,9 @@ function HeadcountProgress({ filled, total }) {
 
 /* ── Workflow summary row ───────────────────────────────────────────── */
 const WORKFLOW_STEPS = [
-  { step: 'Screen', sub: 'AI Screening',    color: '#0a72ef', key: 'processing' },
-  { step: 'Review', sub: 'Recruiter Review', color: '#de1d8d', key: 'audit_required' },
-  { step: 'Decide', sub: 'Hiring Decision', color: '#1a7f4b', key: 'high_signal' },
+  { step: 'Screen', sub: 'Screening', color: '#0a72ef', key: 'processing' },
+  { step: 'Review', sub: 'Review',    color: '#de1d8d', key: 'audit_required' },
+  { step: 'Decide', sub: 'Decision',  color: '#1a7f4b', key: 'high_signal' },
 ];
 
 function WorkflowSummary({ stats, loading }) {
@@ -120,12 +117,18 @@ function WorkflowSummary({ stats, loading }) {
 
 /* ── Project detail view ────────────────────────────────────────────── */
 export default function ProjectDetailView({ project: initialProject, socket, onBack, onUpload }) {
-  const { data: project, isLoading } = useQuery({
+  const { data: project, isLoading, refetch } = useQuery({
     queryKey: ['project', initialProject._id],
     queryFn: () => fetchProject(initialProject._id),
     initialData: initialProject,
     refetchInterval: 15_000,
   });
+
+  useEffect(() => {
+    if (!socket) return;
+    socket.on('candidate_updated', refetch);
+    return () => socket.off('candidate_updated', refetch);
+  }, [socket, refetch]);
 
   const qc      = useQueryClient();
   const stats    = project?.stats ?? {};
@@ -136,9 +139,9 @@ export default function ProjectDetailView({ project: initialProject, socket, onB
     setDeleting(true);
     try {
       await api.delete(`/api/projects/${project._id}`);
-      qc.invalidateQueries(['projects']);
-      qc.invalidateQueries(['candidates']);
-      qc.invalidateQueries(['analytics']);
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      qc.invalidateQueries({ queryKey: ['candidates'] });
+      qc.invalidateQueries({ queryKey: ['analytics'] });
       onBack();
     } catch (err) {
       alert(err.response?.data?.error || 'Failed to close project');
@@ -183,22 +186,22 @@ export default function ProjectDetailView({ project: initialProject, socket, onB
           </div>
           <button onClick={onUpload} className="btn-primary gap-1.5 shrink-0 text-sm">
             <Plus size={14} />
-            Upload Resume
+            Upload
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          label="Total Applicants" value={stats.total} loading={isLoading}
+          label="Applicants" value={stats.total} loading={isLoading}
           icon={Users2} accentBg="var(--badge-neutral-bg)" accentText="var(--badge-neutral-text)"
         />
         <StatCard
-          label="Strong Matches" value={stats.high_signal} loading={isLoading}
+          label="Strong" value={stats.high_signal} loading={isLoading}
           icon={CheckCircle} accentBg="var(--badge-green-bg)" accentText="var(--badge-green-text)"
         />
         <StatCard
-          label="Poor Matches" value={stats.high_noise} loading={isLoading}
+          label="Weak" value={stats.high_noise} loading={isLoading}
           icon={AlertTriangle} accentBg="var(--badge-red-bg)" accentText="var(--badge-red-text)"
         />
         <HeadcountProgress filled={stats.high_signal ?? 0} total={project.headcount} />
@@ -214,7 +217,7 @@ export default function ProjectDetailView({ project: initialProject, socket, onB
             style={{ background: 'var(--badge-blue-bg)', color: 'var(--badge-blue-text)' }}
           >
             <Zap size={11} />
-            Live Updates
+            Live
           </span>
         </div>
         <PipelineTable socket={socket} projectId={project._id} />

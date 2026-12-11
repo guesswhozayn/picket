@@ -28,7 +28,7 @@ const CANDIDATES = {
     challengeLogs: [
       'Sending Proof of Work challenge link to s.jenkins@example.com...',
       'Candidate opened challenge session: Client Agent v2.4 initialized.',
-      'Captured keypress latency variation: 120ms - 280ms (Organic typing).',
+      'Captured keypress latency variation: 120ms to 280ms (Organic typing).',
       'Clipboard paste listener: 0 events detected.',
       'Biometric entropy: 0.865 (Highly human).',
       'Challenge solved successfully in 45 seconds.'
@@ -68,7 +68,7 @@ const CANDIDATES = {
       'Warning: Clipboard PASTE event detected (0ms delay). Entire block inserted.',
       'Captured keypress latency: 0ms (Simulated/scripted input).',
       'Biometric entropy: 0.005 (Automated script).',
-      'Security Lockout: Verification failed. Bot signature confirmed.'
+      'Flagged: Verification failed. Pasted AI answer detected.'
     ],
     verdict: {
       status: 'High Noise',
@@ -199,7 +199,7 @@ export default function DemoPage({ onBack }) {
     setStep(1);
     setTypingSim('');
     setTelemetry({ keystrokes: 0, pasteEvents: 0, latency: '-', entropy: '-' });
-    setLogs(['[SYSTEM] Initializing Ingestion pipeline...', `[SYSTEM] Target: ${candName} - ${candRole}`]);
+    setLogs(['[SYSTEM] Initializing Ingestion pipeline...', `[SYSTEM] Target: ${candName} (${candRole})`]);
     setIsPlaying(true);
   };
 
@@ -247,7 +247,7 @@ export default function DemoPage({ onBack }) {
                 Hiring pipeline simulator
               </h1>
               <p className="text-xs text-neutral-600 mt-2 leading-relaxed">
-                Experience Picket's verification pipeline. Choose a scenario profile below, trigger the background queue workers, and watch telemetry detect bots.
+                Try Picket's screening flow. Pick an applicant below and see how Picket flags AI-generated resumes and pasted answers.
               </p>
             </div>
 
@@ -270,8 +270,8 @@ export default function DemoPage({ onBack }) {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-neutral-900">Sarah Jenkins</h3>
-                  <p className="text-[10px] text-neutral-500 mt-0.5">Organic Candidate (Staff Architect)</p>
-                  <p className="text-[9px] font-semibold text-emerald-600 mt-1 uppercase tracking-wider">High Signal Expected</p>
+                  <p className="text-[10px] text-neutral-500 mt-0.5">Genuine Applicant (Senior Engineer)</p>
+                  <p className="text-[9px] font-semibold text-emerald-600 mt-1 uppercase tracking-wider">Strong Match Expected</p>
                 </div>
               </button>
 
@@ -289,8 +289,8 @@ export default function DemoPage({ onBack }) {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-neutral-900">David Kovalenko</h3>
-                  <p className="text-[10px] text-neutral-500 mt-0.5">Automated Bot Candidate (Resume Spam)</p>
-                  <p className="text-[9px] font-semibold text-red-600 mt-1 uppercase tracking-wider">High Noise Expected</p>
+                  <p className="text-[10px] text-neutral-500 mt-0.5">AI-Generated Application (Copy-Pasted)</p>
+                  <p className="text-[9px] font-semibold text-red-600 mt-1 uppercase tracking-wider">Weak Match Expected</p>
                 </div>
               </button>
             </div>
@@ -474,7 +474,7 @@ export default function DemoPage({ onBack }) {
 
                       <div className="flex items-center gap-6 text-right md:text-left self-stretch justify-between md:justify-end">
                         <div>
-                          <span className="text-[8px] font-mono text-neutral-400 uppercase tracking-widest block font-bold">BOT INDEX</span>
+                          <span className="text-[8px] font-mono text-neutral-400 uppercase tracking-widest block font-bold">AI RISK</span>
                           <span className={`text-base font-mono font-extrabold ${candidateType === 'bot' ? 'text-red-600' : 'text-emerald-600'}`}>
                             {currentCand.verdict.botIndex}
                           </span>
@@ -493,14 +493,14 @@ export default function DemoPage({ onBack }) {
                         <>
                           <CheckCircle size={15} className="text-emerald-600 shrink-0 mt-0.5" />
                           <span className="text-neutral-600 leading-relaxed">
-                            <strong>Verification Approved:</strong> {currentCand.name} passed all OSINT digital footprint checks and completed the interactive challenge with a highly organic typing telemetry sequence. This candidate is ready to interview.
+                            <strong>Verified:</strong> {currentCand.name} passed profile checks and typed their own answer naturally. Ready to interview.
                           </span>
                         </>
                       ) : (
                         <>
                           <AlertTriangle size={15} className="text-red-500 shrink-0 mt-0.5" />
                           <span className="text-neutral-600 leading-relaxed">
-                            <strong>Security Red Flag:</strong> {currentCand.name} failed verification. The resume template composition matches automated AI pipelines and the candidate solved the challenge via an instant copy-paste event.
+                            <strong>Flagged:</strong> {currentCand.name} failed verification. The resume matches common AI templates and the quiz answer was copy-pasted.
                           </span>
                         </>
                       )}

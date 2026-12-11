@@ -20,7 +20,7 @@ export default function DocsPage({ initialSection = 'welcome', onBack }) {
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-primary)] mb-2">Welcome to Picket</h1>
             <p className="text-sm text-[var(--text-body)] leading-relaxed">
-              Picket is an automated candidate verification and screening platform designed for modern recruiting teams. We help you filter out synthetic candidates, auto-generated resumes, and AI-plagiarized credentials so you can focus your interviews on real, high-signal human talent.
+              Picket is a candidate screening platform for recruiting teams. We help you filter out AI-written resumes and exaggerated applications so you can focus interviews on genuine talent.
             </p>
           </div>
 
@@ -29,7 +29,7 @@ export default function DocsPage({ initialSection = 'welcome', onBack }) {
             <div>
               <span className="text-xs font-mono font-bold text-[#10b981] uppercase tracking-wider block mb-1">Why Picket?</span>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                Generative AI tools make it easy for bots and bad actors to mass-produce resumes tailored to job descriptions. Picket works in the background to automatically identify these synthetic applicants before they schedule calls with your team.
+                AI tools make it easy for applicants to mass-produce resumes tailored to any job post. Picket works in the background to spot AI-generated applications before your team spends time interviewing them.
               </p>
             </div>
           </div>
@@ -46,7 +46,7 @@ export default function DocsPage({ initialSection = 'welcome', onBack }) {
               <div className="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg)] shadow-sm">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">Interactive Verification</h3>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  Verify developer credentials with quick, custom reasoning challenges that capture typing behavior to prove human origin.
+                  Verify applicant skills with short, role-specific questions that check typing behavior to catch copy-pasted AI answers.
                 </p>
               </div>
             </div>
@@ -179,7 +179,7 @@ export default function DocsPage({ initialSection = 'welcome', onBack }) {
                 {
                   status: 'High Noise',
                   color: 'text-[var(--badge-red-text)] bg-[var(--badge-red-bg)]',
-                  desc: 'Highly likely to be a bot or synthetic applicant. The resume matches standard AI templates or prompt-injection text blocks were discovered.'
+                  desc: 'Likely AI-written or heavily inflated. The resume matches standard AI templates or includes hidden prompt text.'
                 }
               ].map((item, idx) => (
                 <div key={idx} className="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg)] flex items-start gap-3.5">
@@ -193,9 +193,9 @@ export default function DocsPage({ initialSection = 'welcome', onBack }) {
           </div>
 
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-3">The Bot Index</h2>
+            <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-3">AI Risk Score</h2>
             <p className="text-sm text-[var(--text-body)] leading-relaxed">
-              The <strong>Bot Index (0% to 100%)</strong> indicates the likelihood that an applicant is synthetic. High scores suggest generative templates, copy-paste application spamming, or automated resume hacks.
+              The <strong>AI Risk Score (0% to 100%)</strong> shows how likely an application is to be AI-written or exaggerated. High scores point to AI templates, mismatched profiles, or pasted answers.
             </p>
           </div>
         </div>
@@ -234,27 +234,27 @@ export default function DocsPage({ initialSection = 'welcome', onBack }) {
           </div>
 
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-3">How We Verify Human Origin</h2>
+            <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mb-3">How We Spot AI Answers</h2>
             <p className="text-sm text-[var(--text-body)] leading-relaxed mb-3">
-              As the candidate solves the challenge, Picket records background telemetry metrics to differentiate humans from automated scripts:
+              While the applicant answers the short question, Picket checks simple typing signals to tell original answers apart from pasted AI output:
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
-                <h3 className="text-xs font-semibold text-[var(--text-primary)] mb-1">Keystroke Latency</h3>
+                <h3 className="text-xs font-semibold text-[var(--text-primary)] mb-1">Speed</h3>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  Measures typing speed variations. Robotic consistency or sub-millisecond keypresses indicate scripted inputs.
+                  Measures typing pace variations. People writing their own answers naturally pause and speed up.
                 </p>
               </div>
               <div className="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
-                <h3 className="text-xs font-semibold text-[var(--text-primary)] mb-1">Clipboard Paste Blocker</h3>
+                <h3 className="text-xs font-semibold text-[var(--text-primary)] mb-1">Paste</h3>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  Flags if the entire answer was copied and pasted instantly from ChatGPT or notes instead of organic typing.
+                  Flags if the answer was copied and pasted from ChatGPT or notes instead of typed out.
                 </p>
               </div>
               <div className="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
-                <h3 className="text-xs font-semibold text-[var(--text-primary)] mb-1">Behavioral Entropy</h3>
+                <h3 className="text-xs font-semibold text-[var(--text-primary)] mb-1">Rhythm</h3>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  Evaluates natural rhythm anomalies and correction patterns (like backspaces) typical of human thought processes.
+                  Checks for natural pauses and edits typical of someone thinking through a question.
                 </p>
               </div>
             </div>
@@ -288,7 +288,7 @@ export default function DocsPage({ initialSection = 'welcome', onBack }) {
               },
               {
                 title: 'Monitor Verification Status',
-                desc: 'Keep an eye on the Bot Index score as it populates. High noise candidates can often be rejected outright, saving your team hours of manual screening time.'
+                desc: 'Keep an eye on the AI Risk score as it updates. Weak matches can be filtered out early, saving your team hours of manual screening.'
               }
             ].map((tip, i) => (
               <div key={i} className="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg)] shadow-sm">

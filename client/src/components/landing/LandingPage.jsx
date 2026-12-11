@@ -1,57 +1,188 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, Shield, Globe, Brain, UploadCloud, CheckCircle,
-  ChevronRight, Users, Play, Terminal, Activity, Zap, Check, ExternalLink,
-  LayoutGrid, Kanban
+  ArrowRight, Shield, Globe, Brain,
+  ChevronRight, Play, Check, AlertCircle, Clock,
 } from 'lucide-react';
-import PipelineGrid from '../PipelineGrid';
-import PipelineBoard from '../PipelineBoard';
 import PicketLogo from '../common/PicketLogo';
 import '../../landing.css';
 
-function LandingPipelineDemo() {
-  const [viewMode, setViewMode] = useState('grid');
-  const mockCandidates = [
-    { _id: '1', name: 'Nadia Petrova', email: 'nadia.p@example.com', pipeline_status: 'high_signal', synthetic_probability: 0.12, submitted_at: new Date().toISOString(), agent_audit_trail: [{ agent_name: 'Detector', action: 'Verified organic text patterns', timestamp: Date.now() }], pow_data: null },
-    { _id: '3', name: 'Aris Thorne', email: 'aris.t@example.com', pipeline_status: 'audit_required', synthetic_probability: 0.65, submitted_at: new Date(Date.now() - 7200000).toISOString(), agent_audit_trail: [{ agent_name: 'OSINT', action: 'Flagged footprint mismatch', timestamp: Date.now() }], pow_data: { completed: false } },
-    { _id: '4', name: 'Marcus Vance', email: 'm.vance@example.com', pipeline_status: 'processing', synthetic_probability: 0.45, submitted_at: new Date().toISOString(), agent_audit_trail: [], pow_data: null },
-    { _id: '2', name: 'Unknown Dev', email: 'dev99@proton.me', pipeline_status: 'high_noise', synthetic_probability: 0.89, submitted_at: new Date(Date.now() - 3600000).toISOString(), agent_audit_trail: [{ agent_name: 'OSINT', action: 'No public repos found', timestamp: Date.now() }], pow_data: null },
-  ];
+const SAMPLE_APPLICANTS = [
+  {
+    id: 'sarah',
+    name: 'Sarah Jenkins',
+    role: 'Product Designer',
+    status: 'Strong',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    verdict: 'Ready to interview',
+    checks: [
+      { label: 'Resume', status: 'pass', detail: 'Written naturally with specific past work.' },
+      { label: 'Profile', status: 'pass', detail: 'Portfolio and work history match.' },
+      { label: 'Quiz', status: 'pass', detail: 'Answered and typed in 52 seconds.' },
+    ],
+  },
+  {
+    id: 'aris',
+    name: 'Aris Thorne',
+    role: 'Product Designer',
+    status: 'Flagged',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+    verdict: 'Waiting on 1-minute quiz',
+    checks: [
+      { label: 'Resume', status: 'warn', detail: 'Several phrases look AI-generated.' },
+      { label: 'Profile', status: 'pass', detail: 'LinkedIn matches listed roles.' },
+      { label: 'Quiz', status: 'warn', detail: 'Email sent, waiting for reply.' },
+    ],
+  },
+  {
+    id: 'david',
+    name: 'David Kovalenko',
+    role: 'Product Designer',
+    status: 'Weak',
+    badgeClass: 'bg-red-50 text-red-700 border-red-200',
+    verdict: 'Likely AI-generated application',
+    checks: [
+      { label: 'Resume', status: 'fail', detail: 'Matches common AI resume templates.' },
+      { label: 'Profile', status: 'fail', detail: 'No matching portfolio or work history found.' },
+      { label: 'Quiz', status: 'fail', detail: 'Answer was copy-pasted all at once.' },
+    ],
+  },
+];
+
+const CHECKS = [
+  {
+    step: '01',
+    icon: Shield,
+    title: 'Resumes',
+    desc: 'Reads uploaded PDFs and flags AI-written templates, buzzword stuffing, and hidden prompt tricks.',
+    color: '#db2777',
+    bg: 'rgba(219, 39, 119, 0.1)',
+  },
+  {
+    step: '02',
+    icon: Globe,
+    title: 'Profiles',
+    desc: 'Looks up public portfolios, GitHub profiles, and work history to confirm the applicant is real.',
+    color: '#2563eb',
+    bg: 'rgba(37, 99, 235, 0.1)',
+  },
+  {
+    step: '03',
+    icon: Brain,
+    title: 'Quizzes',
+    desc: 'Emails a short role-specific question and checks typing patterns to catch pasted AI answers.',
+    color: '#059669',
+    bg: 'rgba(5, 150, 105, 0.1)',
+  },
+];
+
+const COMPARISON_ROWS = [
+  {
+    area: 'Screening',
+    legacy: 'Basic keyword matching that is easy to game.',
+    picket: 'Spots AI-written resumes and fake claims automatically.',
+  },
+  {
+    area: 'Experience',
+    legacy: 'Long 3-to-4 hour tests that drive good candidates away.',
+    picket: 'Fast for clear matches, with a 1-minute check when needed.',
+  },
+  {
+    area: 'Security',
+    legacy: 'Invasive screen recording and browser locks.',
+    picket: 'Checks typing speed and copy-pasting without recording screens.',
+  },
+  {
+    area: 'Cost',
+    legacy: 'Expensive per-applicant fees and add-ons.',
+    picket: 'Free to run with built-in AI models.',
+  },
+];
+
+const FAQS = [
+  {
+    q: 'Does Picket record what candidates type?',
+    a: 'No. Picket only checks typing speed and copy-pasting during the quick check. Candidate answers stay private.',
+  },
+  {
+    q: 'Do I need my own AI account or API keys?',
+    a: 'No. Everything is built in and ready to use right away with no extra setup or usage fees.',
+  },
+  {
+    q: 'How does the typing check spot AI-generated answers?',
+    a: 'Applicants using AI tools usually paste answers all at once instead of writing them out. People writing their own answers type naturally, pause to think, and make small edits.',
+  },
+  {
+    q: 'Does Picket work with our current hiring tools?',
+    a: 'Yes. Picket can connect with popular hiring platforms like Greenhouse, Lever, and Ashby to screen new resumes automatically.',
+  },
+];
+
+function ShortlistDemo() {
+  const [selectedId, setSelectedId] = useState(SAMPLE_APPLICANTS[0].id);
+  const selected = SAMPLE_APPLICANTS.find(a => a.id === selectedId) || SAMPLE_APPLICANTS[0];
 
   return (
-    <div data-pk-animate data-pk-delay="2" className="bg-white/40 backdrop-blur-md border border-neutral-200/60 p-5 rounded-2xl w-full" style={{ boxShadow: 'var(--sh-card-lg)' }}>
-      <div className="bg-white border border-neutral-100 rounded-xl p-4 shadow-sm">
-        <div className="flex justify-between items-center pb-3 border-b border-neutral-50 mb-3">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono font-bold text-neutral-500 uppercase tracking-widest">Active Screening</span>
-            <span className="flex items-center gap-1 text-[9px] font-bold text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded-full">
-              Queue worker #3
-            </span>
-          </div>
-          
-          <div className="flex items-center bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-lg p-0.5 shadow-sm">
-            <button onClick={() => setViewMode('grid')} className={`flex items-center gap-1.5 px-2 py-1 text-[10px] font-semibold rounded transition-all ${viewMode === 'grid' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-900'}`}>
-              <LayoutGrid size={12} /> Grid
+    <div
+      data-pk-animate
+      data-pk-delay="2"
+      className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden w-full"
+    >
+      <div className="px-5 py-3.5 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/70">
+        <span className="text-xs font-semibold text-neutral-900">Product Designer</span>
+        <span className="text-xs text-neutral-500">Click an applicant to inspect</span>
+      </div>
+
+      <div className="divide-y divide-neutral-100">
+        {SAMPLE_APPLICANTS.map((applicant) => {
+          const isSelected = applicant.id === selected.id;
+          return (
+            <button
+              key={applicant.id}
+              type="button"
+              onClick={() => setSelectedId(applicant.id)}
+              aria-pressed={isSelected}
+              className={`w-full px-5 py-3.5 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer ${
+                isSelected ? 'bg-neutral-50' : 'bg-white hover:bg-neutral-50/60'
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-neutral-100 text-neutral-700 font-semibold text-xs flex items-center justify-center shrink-0">
+                  {applicant.name[0]}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-neutral-900 truncate">{applicant.name}</p>
+                  <p className="text-xs text-neutral-500 truncate">{applicant.verdict}</p>
+                </div>
+              </div>
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${applicant.badgeClass}`}>
+                {applicant.status}
+              </span>
             </button>
-            <button onClick={() => setViewMode('board')} className={`flex items-center gap-1.5 px-2 py-1 text-[10px] font-semibold rounded transition-all ${viewMode === 'board' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-900'}`}>
-              <Kanban size={12} /> Board
-            </button>
-          </div>
-        </div>
-        
-        <div className="overflow-hidden" style={{ maxHeight: '380px', overflowY: 'auto' }}>
-          {viewMode === 'grid' ? (
-            <PipelineGrid candidates={mockCandidates} />
-          ) : (
-            <PipelineBoard candidates={mockCandidates} />
-          )}
+          );
+        })}
+      </div>
+
+      <div className="p-5 bg-neutral-50/70 border-t border-neutral-100 space-y-3">
+        <p className="text-xs font-semibold text-neutral-500">
+          Why {selected.name} is marked {selected.status.toLowerCase()}:
+        </p>
+        <div className="space-y-2">
+          {selected.checks.map((check) => (
+            <div key={check.label} className="flex items-start gap-2.5 text-xs">
+              {check.status === 'pass' && <Check size={14} className="text-emerald-600 shrink-0 mt-0.5" />}
+              {check.status === 'warn' && <Clock size={14} className="text-amber-600 shrink-0 mt-0.5" />}
+              {check.status === 'fail' && <AlertCircle size={14} className="text-red-600 shrink-0 mt-0.5" />}
+              <span className="font-semibold text-neutral-900 w-14 shrink-0">{check.label}</span>
+              <span className="text-neutral-600">{check.detail}</span>
+            </div>
+          ))}
         </div>
       </div>
     </div>
   );
 }
 
-function useIntersectionObserver() {
+function useScrollReveal() {
   const containerRef = useRef(null);
 
   useEffect(() => {
@@ -63,10 +194,10 @@ function useIntersectionObserver() {
           }
         });
       },
-      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
+      { threshold: 0.05, rootMargin: '0px 0px -20px 0px' }
     );
 
-    const elements = containerRef.current?.querySelectorAll('[data-pk-animate], [data-pk-scale], .pk-connector');
+    const elements = containerRef.current?.querySelectorAll('[data-pk-animate], [data-pk-scale]');
     elements?.forEach((el) => observer.observe(el));
 
     return () => elements?.forEach((el) => observer.unobserve(el));
@@ -76,8 +207,9 @@ function useIntersectionObserver() {
 }
 
 export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWorks, onAIAgents, onFeatures, onDemo, onLegal }) {
-  const containerRef = useIntersectionObserver();
+  const containerRef = useScrollReveal();
   const [scrollY, setScrollY] = useState(0);
+  const [openFaq, setOpenFaq] = useState(null);
 
   const [typedText, setTypedText] = useState('');
   const [telemetry, setTelemetry] = useState({
@@ -88,11 +220,12 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
     status: 'idle',
   });
   const lastKeyTimeRef = useRef(null);
-  const [openFaq, setOpenFaq] = useState(null);
 
-  const toggleFaq = (index) => {
-    setOpenFaq(openFaq === index ? null : index);
-  };
+  useEffect(() => {
+    const handleScroll = () => setScrollY(window.scrollY);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleTrySandbox = () => {
     const textarea = document.getElementById('live-sandbox-textarea');
@@ -107,21 +240,15 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
     const isPaste = Math.abs(val.length - typedText.length) > 4 && val.length > 0;
 
     if (isPaste) {
-      setTelemetry(prev => {
-        const nextList = [...prev.latencyList, -1].slice(-20);
-        return {
-          ...prev,
-          pasteCount: prev.pasteCount + 1,
-          latencyList: nextList,
-          status: 'pasted'
-        };
-      });
+      setTelemetry(prev => ({
+        ...prev,
+        pasteCount: prev.pasteCount + 1,
+        latencyList: [...prev.latencyList, -1].slice(-20),
+        status: 'pasted',
+      }));
     } else if (val.length > 0) {
       const now = Date.now();
-      let latency = 0;
-      if (lastKeyTimeRef.current) {
-        latency = now - lastKeyTimeRef.current;
-      }
+      const latency = lastKeyTimeRef.current ? now - lastKeyTimeRef.current : 0;
       lastKeyTimeRef.current = now;
 
       setTelemetry(prev => {
@@ -132,7 +259,7 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
           keystrokes: prev.keystrokes + 1,
           latencyList: nextList,
           avgLatency: Math.round(avg),
-          status: 'typing'
+          status: 'typing',
         };
       });
     } else {
@@ -143,21 +270,9 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
 
   const handleSandboxReset = () => {
     setTypedText('');
-    setTelemetry({
-      keystrokes: 0,
-      pasteCount: 0,
-      latencyList: [],
-      avgLatency: 0,
-      status: 'idle',
-    });
+    setTelemetry({ keystrokes: 0, pasteCount: 0, latencyList: [], avgLatency: 0, status: 'idle' });
     lastKeyTimeRef.current = null;
   };
-
-  useEffect(() => {
-    const handleScroll = () => setScrollY(window.scrollY);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   return (
     <div ref={containerRef} className="min-h-screen overflow-x-hidden selection:bg-[var(--picket-glow)] selection:text-[var(--picket-cyan)] bg-white text-neutral-900 relative" style={{ fontFamily: 'var(--font-sans)' }}>
@@ -165,33 +280,29 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
       <div className="fixed inset-0 pointer-events-none opacity-40 z-0" style={{ backgroundImage: 'radial-gradient(#d4d4d4 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
       <div className="fixed inset-0 pointer-events-none z-0" style={{ background: 'radial-gradient(circle at 50% 0%, rgba(38,198,218,0.15) 0%, transparent 80%)' }} />
 
-      <nav
-        className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 md:px-6 transition-all duration-300"
-      >
+      <nav className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 md:px-6 transition-all duration-300">
         <div
-          className="flex items-center justify-between w-full max-w-[1200px] px-4 h-14 rounded-2xl border transition-all duration-300 shadow-lg shadow-black/5"
+          className="flex items-center justify-between w-full max-w-[1100px] px-4 h-14 rounded-2xl border transition-all duration-300 shadow-lg shadow-black/5"
           style={{
-            background: scrollY > 10 ? 'rgba(255, 255, 255, 0.7)' : 'rgba(255, 255, 255, 0.4)',
+            background: scrollY > 10 ? 'rgba(255, 255, 255, 0.75)' : 'rgba(255, 255, 255, 0.45)',
             backdropFilter: 'blur(24px)',
             WebkitBackdropFilter: 'blur(24px)',
             borderColor: scrollY > 10 ? 'rgba(0, 0, 0, 0.08)' : 'rgba(0, 0, 0, 0.04)',
           }}
         >
-          <div className="flex items-center gap-2.5">
-            <PicketLogo size={28} showWordmark light />
-          </div>
+          <PicketLogo size={28} showWordmark light />
 
-          <div className="hidden md:flex items-center gap-1 bg-neutral-100/50 p-1 rounded-xl border border-neutral-200/50">
+          <div className="hidden md:flex items-center gap-1">
             {[
-              { label: 'How it works', onClick: onHowItWorks },
-              { label: 'AI Agents', onClick: onAIAgents },
+              { label: 'Guide', onClick: onHowItWorks },
+              { label: 'Checks', onClick: onAIAgents },
               { label: 'Features', onClick: onFeatures },
-              { label: 'Docs', onClick: onDocs }
+              { label: 'Docs', onClick: onDocs },
             ].map((item) => (
               <button
                 key={item.label}
                 onClick={item.onClick}
-                className="text-neutral-600 hover:text-neutral-900 hover:bg-white text-[13px] font-medium px-4 py-1.5 rounded-lg transition-all duration-200 hover:shadow-[0_1px_3px_rgba(0,0,0,0.05)] cursor-pointer"
+                className="text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 text-[13px] font-medium px-3 py-1.5 rounded-lg transition-colors duration-200 cursor-pointer"
               >
                 {item.label}
               </button>
@@ -204,7 +315,7 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
             </button>
             <button
               onClick={onStartHiring}
-              className="group flex items-center gap-1.5 bg-neutral-900 hover:bg-black text-white px-4 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 shadow-md hover:shadow-lg hover:-translate-y-0.5"
+              className="group flex items-center gap-1.5 bg-neutral-900 hover:bg-black text-white px-4 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 shadow-md"
             >
               Start Hiring
               <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5 duration-200" />
@@ -213,71 +324,55 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
         </div>
       </nav>
 
-      <section className="pt-32 pb-24 px-6 text-center relative overflow-hidden z-10">
-
-        <div className="max-w-[1200px] mx-auto relative z-10">
-
-          <div
-            data-pk-animate
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-8 border border-cyan-500/20 backdrop-blur-md shadow-[0_0_15px_rgba(38,198,218,0.2)]"
-            style={{ background: 'rgba(38, 198, 218, 0.05)', color: '#26C6DA', fontSize: '11px', fontWeight: 600, letterSpacing: '-0.1px' }}
-          >
-          </div>
-
+      {/* Screen 1: Hero + Live Typing Check */}
+      <section className="min-h-screen flex flex-col justify-center pt-24 pb-12 px-6 text-center relative z-10">
+        <div className="max-w-[1100px] mx-auto w-full">
           <h1
             data-pk-animate
             data-pk-delay="1"
-            className="text-5xl md:text-7xl font-bold tracking-tight text-neutral-900 max-w-4xl mx-auto leading-[0.95]"
-            style={{ letterSpacing: '-2.8px' }}
+            className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-neutral-900 max-w-3xl mx-auto leading-[1.02]"
+            style={{ letterSpacing: '-2.2px' }}
           >
-            The <span className="gradient-text">Synthetic</span> <br/> Recruiter.
+            Hire <span className="gradient-text">Real Skills</span>,<br /> Not AI Resumes.
           </h1>
 
           <p
             data-pk-animate
             data-pk-delay="2"
-            className="mt-6 text-lg md:text-xl text-neutral-600 max-w-2xl mx-auto leading-relaxed"
+            className="mt-4 text-base md:text-lg text-neutral-600 max-w-xl mx-auto leading-relaxed"
           >
-            Stop wasting interview cycles on synthetic applicants. Automatically verify candidate skills, check online profiles, and ensure real humans - not bots - are applying to your jobs.
+            Stop wasting interviews on AI-faked applications. Picket checks resumes, verifies online profiles, and confirms applicants actually know their work.
           </p>
 
-          <div
-            data-pk-animate
-            data-pk-delay="3"
-            className="flex flex-col sm:flex-row justify-center items-center gap-3.5 mt-10"
-          >
+          <div data-pk-animate data-pk-delay="3" className="flex flex-col sm:flex-row justify-center items-center gap-3 mt-7">
             <button
               onClick={onStartHiring}
-              className="w-full sm:w-auto bg-neutral-900 hover:bg-black text-white px-6 py-3 rounded-lg text-sm font-semibold transition-all duration-200 shadow-md hover:-translate-y-0.5"
+              className="w-full sm:w-auto bg-neutral-900 hover:bg-black text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 shadow-md"
             >
               Start Hiring Free
             </button>
             <button
               onClick={onDemo}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white/80 backdrop-blur-md text-neutral-800 hover:text-neutral-900 px-6 py-3 rounded-lg text-sm font-semibold transition-all duration-200 border border-neutral-200 shadow-sm hover:border-neutral-300 hover:bg-white cursor-pointer"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white/80 backdrop-blur-md text-neutral-800 hover:text-neutral-900 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 border border-neutral-200 shadow-sm hover:border-neutral-300 hover:bg-white cursor-pointer"
             >
               <Play size={14} className="fill-current" />
               Watch Demo
             </button>
-
           </div>
 
-          <p data-pk-animate data-pk-delay="4" className="mt-6 text-[12px] text-neutral-600 font-medium tracking-wide">
-            Zero friction integrations · Setup in 2 mins · 50 Free credits
+          <p data-pk-animate data-pk-delay="4" className="mt-4 text-[12px] text-neutral-600 font-medium tracking-wide">
+            Easy setup · Ready in 2 minutes · Free to start
           </p>
 
           <div
             data-pk-animate
-            data-pk-delay="4.5"
-            className="mt-12 max-w-xl mx-auto rounded-xl p-6 border text-left bg-white/70 backdrop-blur-md"
-            style={{
-              borderColor: 'var(--border-color)',
-              boxShadow: 'var(--sh-card)',
-            }}
+            data-pk-delay="4"
+            className="mt-8 max-w-xl mx-auto rounded-xl p-5 border text-left bg-white/75 backdrop-blur-md"
+            style={{ borderColor: 'var(--border-color)', boxShadow: 'var(--sh-card)' }}
           >
-            <div className="flex justify-between items-center mb-3">
+            <div className="flex justify-between items-center mb-2">
               <span className="text-[10px] font-mono font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                Try It Live: Typing Detection
+                Typing
               </span>
               {(typedText.length > 0 || telemetry.pasteCount > 0) && (
                 <button
@@ -290,17 +385,16 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
               )}
             </div>
 
-            <p className="text-[12px] mb-3" style={{ color: 'var(--text-body)' }}>
-              Type something below or paste a resume snippet to test our real-time behavioral audit:
+            <p className="text-[12px] mb-2.5" style={{ color: 'var(--text-body)' }}>
+              Type or paste text below to see how Picket spots copy-pasting:
             </p>
 
             <textarea
               id="live-sandbox-textarea"
               value={typedText}
               onChange={handleSandboxChange}
-              placeholder="Start typing or copy-paste text here..."
-              rows={3}
-
+              placeholder="Start typing or paste text here..."
+              rows={2}
               style={{
                 width: '100%',
                 background: 'var(--bg-input)',
@@ -309,62 +403,37 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
                 border: 'none',
                 outline: 'none',
                 borderRadius: '6px',
-                padding: '10px 12px',
+                padding: '8px 12px',
                 fontSize: '13px',
                 fontFamily: 'var(--font-mono)',
               }}
             />
 
-            <div className="grid grid-cols-3 gap-3 mt-4 text-[10px] font-mono">
-              <div className="bg-neutral-50 p-2.5 rounded border border-neutral-100 flex flex-col justify-between">
+            <div className="grid grid-cols-3 gap-2.5 mt-3 text-[10px] font-mono">
+              <div className="bg-neutral-50 p-2 rounded border border-neutral-100 flex flex-col">
                 <span className="text-neutral-400 uppercase tracking-widest text-[8px] font-bold">KEYSTROKES</span>
                 <span className="font-extrabold text-neutral-900 text-xs mt-0.5">{telemetry.keystrokes}</span>
               </div>
-              <div className="bg-neutral-50 p-2.5 rounded border border-neutral-100 flex flex-col justify-between">
-                <span className="text-neutral-400 uppercase tracking-widest text-[8px] font-bold">PASTE EVENTS</span>
+              <div className="bg-neutral-50 p-2 rounded border border-neutral-100 flex flex-col">
+                <span className="text-neutral-400 uppercase tracking-widest text-[8px] font-bold">PASTES</span>
                 <span className={`font-extrabold text-xs mt-0.5 ${telemetry.pasteCount > 0 ? 'text-red-600' : 'text-neutral-900'}`}>
                   {telemetry.pasteCount}
                 </span>
               </div>
-              <div className="bg-neutral-50 p-2.5 rounded border border-neutral-100 flex flex-col justify-between">
-                <span className="text-neutral-400 uppercase tracking-widest text-[8px] font-bold">AVERAGE SPEED</span>
+              <div className="bg-neutral-50 p-2 rounded border border-neutral-100 flex flex-col">
+                <span className="text-neutral-400 uppercase tracking-widest text-[8px] font-bold">SPEED</span>
                 <span className="font-extrabold text-neutral-900 text-xs mt-0.5">{telemetry.avgLatency ? `${telemetry.avgLatency}ms` : '-'}</span>
               </div>
             </div>
 
-            <div className="mt-4 border-t border-neutral-100 pt-3">
-              <span className="text-[8px] font-mono font-bold text-neutral-400 uppercase tracking-widest block mb-2">Live Typing Speed Analysis</span>
-              <div className="h-10 flex items-end gap-[2px] bg-neutral-50 rounded-lg p-2 border border-neutral-150">
-                {telemetry.latencyList.length === 0 ? (
-                  <span className="text-[9px] text-neutral-400 font-mono italic m-auto">Start typing to draw graph...</span>
-                ) : (
-                  <div className="flex items-end gap-[3px] w-full h-full justify-start overflow-hidden">
-                    {telemetry.latencyList.map((lat, idx) => {
-                      const isPaste = lat === -1;
-                      const maxVal = 400; // Cap height scaling at 400ms
-                      const percent = isPaste ? 100 : Math.min(100, Math.max(15, (lat / maxVal) * 100));
-                      return (
-                        <div
-                          key={idx}
-                          className={`w-1.5 rounded-t-sm transition-all duration-150 shrink-0 ${isPaste ? 'bg-red-500 animate-pulse' : 'bg-cyan-500'}`}
-                          style={{ height: `${percent}%` }}
-                          title={isPaste ? 'Paste Event' : `${lat}ms`}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between">
-              <span className="text-[9px] text-neutral-400 font-mono">TYPING STATS</span>
+            <div className="mt-3 flex items-center justify-between pt-2.5 border-t border-neutral-100">
+              <span className="text-[9px] text-neutral-400 font-mono">RESULT</span>
               {telemetry.status === 'idle' && (
                 <span className="text-[10px] font-bold text-neutral-500 font-mono">WAITING FOR INPUT...</span>
               )}
               {telemetry.status === 'typing' && (
                 <span className="text-[10px] font-bold text-emerald-600 font-mono flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> VERIFIED ORGANIC HUMAN
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> TYPED NATURALLY
                 </span>
               )}
               {telemetry.status === 'pasted' && (
@@ -374,195 +443,37 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
               )}
             </div>
           </div>
-
-          <div
-            data-pk-scale
-            data-pk-delay="5"
-            className="relative max-w-[960px] mx-auto mt-20"
-          >
-
-            <div
-              className="rounded-2xl border border-neutral-200/80 bg-white/60 backdrop-blur-2xl"
-              style={{ boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.1), 0 0 40px rgba(38,198,218,0.06)', overflow: 'hidden' }}
-            >
-
-              <div className="h-12 border-b border-neutral-200/80 px-4 flex items-center justify-between bg-white/40 backdrop-blur-md relative">
-                <div className="flex items-center gap-1.5 z-10">
-                  <span className="w-3 h-3 rounded-full bg-[#ff5f56]/80 hover:bg-[#ff5f56] transition-colors cursor-pointer" />
-                  <span className="w-3 h-3 rounded-full bg-[#ffbd2e]/80 hover:bg-[#ffbd2e] transition-colors cursor-pointer" />
-                  <span className="w-3 h-3 rounded-full bg-[#27c93f]/80 hover:bg-[#27c93f] transition-colors cursor-pointer" />
-                </div>
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="text-[11px] text-neutral-500 font-medium font-mono flex items-center gap-1.5">
-                    <Terminal size={12} className="text-neutral-400" /> picket-agent-console-v2
-                  </div>
-                </div>
-                <div className="w-12 z-10" />
-              </div>
-
-              <div className="flex h-[460px] text-left text-neutral-800">
-
-                <div className="w-56 border-r border-neutral-200/80 p-4 bg-neutral-50/50 hidden sm:flex flex-col gap-1.5">
-                  <div className="px-3 py-2 text-[10px] font-mono font-bold text-neutral-400 uppercase tracking-widest mt-1 mb-1">Workspace</div>
-                  <div className="px-3 py-2 rounded-lg bg-white border border-neutral-200 shadow-sm text-neutral-900 text-xs font-semibold flex items-center gap-2.5">
-                    <Activity size={14} className="text-[var(--picket-blue)]" /> Projects
-                  </div>
-                  <div className="px-3 py-2 rounded-lg text-neutral-500 hover:bg-neutral-100/80 hover:text-neutral-900 text-xs font-medium flex items-center gap-2.5 cursor-pointer transition-colors">
-                    <Users size={14} /> Candidates
-                  </div>
-                  <div className="px-3 py-2 rounded-lg text-neutral-500 hover:bg-neutral-100/80 hover:text-neutral-900 text-xs font-medium flex items-center gap-2.5 cursor-pointer transition-colors">
-                    <Terminal size={14} /> Agent Config
-                  </div>
-                </div>
-
-                <div className="flex-1 p-6 flex flex-col justify-start overflow-hidden bg-white/20">
-                  <div className="flex justify-between items-start mb-6">
-                    <div>
-                      <h3 className="text-base font-bold tracking-tight text-neutral-900 mb-1">Verification Feed</h3>
-                      <p className="text-xs text-neutral-500 font-medium">Parallel agent verification pipeline status</p>
-                    </div>
-                    <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full shadow-sm">
-                      <span className="pk-live-dot bg-emerald-500" />
-                      <span className="text-[10px] font-bold text-emerald-700 font-mono tracking-wide">LIVE FEED</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {[
-                      { name: 'Sarah Jenkins', role: 'Staff Front-End Architect', prob: '0.4%', status: 'High Signal', bg: '#ecfdf5', border: '#a7f3d0', text: '#059669' },
-                      { name: 'David Kovalenko', role: 'DevOps Architect (AI Bot Pattern)', prob: '98.7%', status: 'High Noise', bg: '#fef2f2', border: '#fecaca', text: '#dc2626' },
-                      { name: 'Rohan Mehra', role: 'Senior Python Engineer', prob: '1.2%', status: 'High Signal', bg: '#ecfdf5', border: '#a7f3d0', text: '#059669' },
-                      { name: 'Liam Sterling', role: 'Machine Learning Expert', prob: 'Analyzing...', status: 'Processing', bg: '#eff6ff', border: '#bfdbfe', text: '#2563eb', isPulse: true },
-                    ].map((row, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-3.5 border border-neutral-200/80 rounded-xl text-xs bg-white hover:bg-neutral-50 transition-all duration-200 hover:shadow-sm">
-                        <div className="flex items-center gap-3.5">
-                          <div className="w-9 h-9 rounded-full bg-neutral-100 border border-neutral-200/60 flex items-center justify-center font-bold text-neutral-600 text-sm shadow-inner">
-                            {row.name[0]}
-                          </div>
-                          <div className="flex flex-col gap-0.5">
-                            <div className="font-semibold text-neutral-900">{row.name}</div>
-                            <div className="text-[11px] text-neutral-500 font-medium">{row.role}</div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-8">
-                          <div className="text-right hidden md:block">
-                            <div className="font-semibold text-neutral-900 font-mono">{row.prob}</div>
-                            <div className="text-[9px] text-neutral-400 uppercase tracking-widest mt-0.5 font-bold">BOT INDEX</div>
-                          </div>
-                          <span
-                            className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider font-mono border ${row.isPulse ? 'pk-badge-pulse' : ''}`}
-                            style={{ background: row.bg, borderColor: row.border, color: row.text }}
-                          >
-                            {row.status}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="absolute top-[25%] -left-6 bg-white/95 backdrop-blur-xl p-4 rounded-xl border border-neutral-200/80 hidden lg:flex flex-col gap-1 shadow-xl max-w-[140px] transition-transform hover:-translate-y-1 duration-300 z-20">
-              <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-widest font-bold">Accuracy</span>
-              <span className="text-2xl font-bold font-mono text-[var(--picket-blue)]">94.2%</span>
-            </div>
-            <div className="absolute bottom-[20%] -right-6 bg-white/95 backdrop-blur-xl p-4 rounded-xl border border-neutral-200/80 hidden lg:flex flex-col gap-1 shadow-xl max-w-[150px] transition-transform hover:-translate-y-1 duration-300 z-20">
-              <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-widest font-bold">Latency</span>
-              <span className="text-lg font-bold font-mono text-neutral-900">4.8s per CV</span>
-            </div>
-          </div>
         </div>
       </section>
 
-      <section className="py-10 border-y border-neutral-200 bg-white/40 backdrop-blur-sm relative z-10">
-        <div className="max-w-[1200px] mx-auto px-6 text-center">
-          <p className="text-[10px] font-mono font-bold text-neutral-500 uppercase tracking-widest mb-6">
-            PROTECTING RECRUITING PIPELINES AT
-          </p>
-          <div className="pk-marquee-wrap">
-            <div className="pk-marquee-track">
-              {['Vercel', 'Linear', 'Cursor', 'Stripe', 'Perplexity', 'ChatGPT', 'Linear', 'Cursor', 'Stripe'].map((c, i) => (
-                <span key={i} className="text-sm font-bold opacity-30 hover:opacity-75 transition-opacity tracking-widest uppercase font-mono px-4 text-neutral-800">
-                  {c}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="how-it-works" className="py-24 px-6 max-w-[1200px] mx-auto text-center relative z-10">
-        <div className="max-w-xl mx-auto mb-16">
-          <span className="text-xs font-mono font-bold text-[var(--picket-blue)] uppercase tracking-wider">CORE PIPELINE</span>
-          <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-neutral-900 mt-3">
-            From upload to signal in seconds
-          </h2>
-        </div>
-
-        <div className="flex flex-col md:flex-row items-start justify-between gap-8 relative">
-          <div className="absolute top-[32px] left-[15%] right-[15%] h-[2px] bg-neutral-200 hidden md:block z-0" />
-
-          <div data-pk-animate className="flex-1 flex flex-col items-center relative z-10 text-center">
-            <div className="w-14 h-14 rounded-xl bg-white shadow-sm border border-neutral-200 flex items-center justify-center mb-5 transition-transform hover:scale-105 duration-200" style={{ color: 'var(--step-ingest)' }}>
-              <UploadCloud size={22} />
-            </div>
-            <span className="text-[10px] font-mono font-bold text-neutral-500 uppercase tracking-widest mb-1.5">STEP 01</span>
-            <h3 className="text-lg font-bold tracking-tight text-neutral-900">Ingest CVs</h3>
-            <p className="text-xs text-neutral-600 mt-2 max-w-[240px] leading-relaxed">Drag-drop or API. PDF, DOCX, LinkedIn exports are parsed instantly.</p>
-          </div>
-
-          <div className="pk-connector hidden md:block mt-7 z-10" />
-
-          <div data-pk-animate data-pk-delay="1" className="flex-1 flex flex-col items-center relative z-10 text-center">
-            <div className="w-14 h-14 rounded-xl bg-white shadow-sm border border-neutral-200 flex items-center justify-center mb-5 transition-transform hover:scale-105 duration-200" style={{ color: 'var(--step-analyze)' }}>
-              <Brain size={22} />
-            </div>
-            <span className="text-[10px] font-mono font-bold text-neutral-500 uppercase tracking-widest mb-1.5">STEP 02</span>
-            <h3 className="text-lg font-bold tracking-tight text-neutral-900">Agents Analyze</h3>
-            <p className="text-xs text-neutral-600 mt-2 max-w-[240px] leading-relaxed">Detector, OSINT, and PoW agents process candidate telemetry.</p>
-          </div>
-
-          <div className="pk-connector hidden md:block mt-7 z-10" />
-
-          <div data-pk-animate data-pk-delay="2" className="flex-1 flex flex-col items-center relative z-10 text-center">
-            <div className="w-14 h-14 rounded-xl bg-white shadow-sm border border-neutral-200 flex items-center justify-center mb-5 transition-transform hover:scale-105 duration-200" style={{ color: 'var(--step-signal)' }}>
-              <CheckCircle size={22} />
-            </div>
-            <span className="text-[10px] font-mono font-bold text-neutral-500 uppercase tracking-widest mb-1.5">STEP 03</span>
-            <h3 className="text-lg font-bold tracking-tight text-neutral-900">Signal Surfaces</h3>
-            <p className="text-xs text-neutral-600 mt-2 max-w-[240px] leading-relaxed">Clean profiles match headcount seats; bot networks are locked out.</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="ai-agents" className="py-24 px-6 bg-white/40 backdrop-blur-md border-y border-neutral-200 relative z-10">
-        <div className="max-w-[1200px] mx-auto">
-          <div className="text-center max-w-xl mx-auto mb-16">
-            <span className="text-xs font-mono font-bold text-[var(--picket-blue)] uppercase tracking-wider">VERIFICATION MECHANISMS</span>
-            <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-neutral-900 mt-3">Three agents. One verdict.</h2>
+      {/* Screen 2: How It Works (3 Checks) */}
+      <section id="how-it-works" className="min-h-[75vh] flex flex-col justify-center py-16 px-6 bg-white/40 backdrop-blur-md border-y border-neutral-200 relative z-10 scroll-mt-20">
+        <div className="max-w-[1100px] mx-auto w-full">
+          <div className="text-center max-w-xl mx-auto mb-12">
+            <span className="text-xs font-mono font-bold text-[var(--picket-blue)] uppercase tracking-wider">HOW IT WORKS</span>
+            <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-neutral-900 mt-3">
+              Three automatic checks.
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              { tag: 'AGENT 01', icon: Shield, title: 'Resume Checker', desc: 'Scans resumes to catch AI-generated applications and fake credentials.', footer: 'OpenRouter Free Tier', color: '#db2777', bg: 'rgba(219, 39, 119, 0.1)' },
-              { tag: 'AGENT 02', icon: Globe, title: 'Profile Checker', desc: "Searches the web to verify candidates' online profiles, portfolios, and work history.", footer: 'Tavily + OpenRouter API', color: '#2563eb', bg: 'rgba(37, 99, 235, 0.1)' },
-              { tag: 'AGENT 03', icon: Brain, title: 'Skill Challenge', desc: 'Sends quick skill quizzes to ensure applicants are real humans who actually know their stuff.', footer: 'Llama 3.3 + Typing Stats', color: '#059669', bg: 'rgba(5, 150, 105, 0.1)' }
-            ].map((agent, i) => (
-              <div key={i} data-pk-animate data-pk-delay={i+1} className="bg-white p-6 rounded-xl border border-neutral-200 flex flex-col justify-between pk-card-hover" style={{ boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)' }}>
+            {CHECKS.map((item, i) => (
+              <div
+                key={item.title}
+                data-pk-animate
+                data-pk-delay={i + 1}
+                className="bg-white p-6 rounded-xl border border-neutral-200 flex flex-col justify-between pk-card-hover"
+                style={{ boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)' }}
+              >
                 <div>
-                  <div className="flex justify-between items-center mb-6">
-                    <span className="px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider" style={{ background: agent.bg, color: agent.color }}>
-                      {agent.tag}
+                  <div className="flex justify-between items-center mb-5">
+                    <span className="px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider" style={{ background: item.bg, color: item.color }}>
+                      {item.step}
                     </span>
-                    <agent.icon className="pk-agent-icon" size={20} style={{ color: agent.color }} />
+                    <item.icon className="pk-agent-icon" size={20} style={{ color: item.color }} />
                   </div>
-                  <h3 className="text-lg font-bold tracking-tight text-neutral-900 mb-2">{agent.title}</h3>
-                  <p className="text-xs text-neutral-600 leading-relaxed mb-8">{agent.desc}</p>
-                </div>
-                <div className="text-[10px] font-mono text-neutral-500 pt-4 border-t border-neutral-100 flex justify-between uppercase">
-                  <span>ENGINE</span>
-                  <span className="font-semibold text-neutral-700">{agent.footer}</span>
+                  <h3 className="text-lg font-bold tracking-tight text-neutral-900 mb-2">{item.title}</h3>
+                  <p className="text-xs text-neutral-600 leading-relaxed">{item.desc}</p>
                 </div>
               </div>
             ))}
@@ -570,22 +481,24 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
         </div>
       </section>
 
-      <section className="py-24 px-6 max-w-[1200px] mx-auto relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <div data-pk-animate className="text-left">
-            <span className="text-xs font-mono font-bold text-[var(--picket-blue)] uppercase tracking-wider">INTERACTIVE FLOW</span>
-            <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-neutral-900 mt-3 mb-6">Watch candidates get sorted.</h2>
-            <p className="text-sm text-neutral-600 leading-relaxed mb-8">
-              No manual validation needed. Watch live candidates stream back from the queue. Suspicious payloads are isolated immediately for human inspection.
+      {/* Screen 3: Interactive Shortlist Example */}
+      <section className="min-h-[80vh] flex flex-col justify-center py-16 px-6 max-w-[1040px] mx-auto relative z-10 scroll-mt-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div data-pk-animate className="text-left lg:col-span-5">
+            <span className="text-xs font-mono font-bold text-[var(--picket-blue)] uppercase tracking-wider">SHORTLIST</span>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-neutral-900 mt-3 mb-4">
+              See who is ready to interview.
+            </h2>
+            <p className="text-sm text-neutral-600 leading-relaxed mb-6">
+              Click any applicant on the right to see how Picket explains each result in plain English.
             </p>
-            <ul className="space-y-4 mb-8">
+            <ul className="space-y-3 mb-7">
               {[
-                'Instant background screening',
-                'Real-time candidate updates',
-                'Clear human-or-bot confidence scores',
-                'One-click candidate skill challenges'
-              ].map((item, i) => (
-                <li key={i} className="flex items-center gap-3 text-xs font-medium text-neutral-700">
+                'Clear Strong, Flagged, or Weak labels',
+                'Simple reasons behind every result',
+                'No technical setup or scoring rules needed',
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-3 text-xs font-medium text-neutral-700">
                   <Check size={14} className="text-emerald-600 shrink-0" />
                   <span>{item}</span>
                 </li>
@@ -593,205 +506,80 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
             </ul>
             <button
               onClick={handleTrySandbox}
-              className="flex items-center gap-1 bg-white hover:bg-neutral-50 text-neutral-900 font-semibold px-4 py-2.5 rounded-lg text-xs border border-neutral-200 shadow-sm transition-all"
+              className="flex items-center gap-1 bg-white hover:bg-neutral-50 text-neutral-900 font-semibold px-4 py-2.5 rounded-lg text-xs border border-neutral-200 shadow-sm transition-all cursor-pointer"
             >
-              Try Picket Sandbox <ChevronRight size={14} />
+              Try Typing Check <ChevronRight size={14} />
             </button>
-
           </div>
 
-          <LandingPipelineDemo />
-        </div>
-      </section>
-
-      <section id="features" className="py-20 border-y border-neutral-900 bg-neutral-950 text-white">
-        <div className="max-w-[1200px] mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8">
-          {[
-            { num: '94.2%', label: 'Detection Accuracy' },
-            { num: '3 Agents', label: 'Running Parallelized' },
-            { num: '< 5s', label: 'Processing Latency' },
-            { num: '100%', label: 'Immutable Audit Logs' }
-          ].map((stat, i) => (
-            <div key={i} data-pk-animate data-pk-delay={i} className="text-center md:text-left">
-              <div
-                className="text-4xl md:text-5xl font-extrabold tracking-tighter mb-2"
-                style={{
-                  letterSpacing: '-2px',
-                  background: 'var(--picket-gradient)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent'
-                }}
-              >
-                {stat.num}
-              </div>
-              <div className="text-[11px] font-mono text-neutral-400 uppercase tracking-widest">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="pow" className="py-24 px-6 text-center max-w-[720px] mx-auto relative z-10">
-        <span className="text-xs font-mono font-bold text-[var(--badge-pink-text)] uppercase tracking-wider">PROOF OF WORK ENGINE</span>
-        <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-neutral-900 mt-3 mb-6">Real humans pass. Bots don't.</h2>
-        <p className="text-sm text-neutral-600 leading-relaxed mb-12">
-          Picket automatically sends a lightweight interaction telemetry challenge when profile verification returns uncertain confidence. Bots fail immediately.
-        </p>
-
-        <div data-pk-animate className="bg-white p-6 rounded-2xl border border-neutral-200 text-left mx-auto max-w-sm shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)]">
-          <div className="flex justify-between items-center mb-5 pb-3 border-b border-neutral-100">
-            <span className="text-[9px] font-mono font-bold text-neutral-500 uppercase tracking-widest">Active biometrics</span>
-            <div className="flex items-center gap-1.5 text-[9px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
-              <Zap size={10} className="fill-current" /> Live challenge
-            </div>
-          </div>
-          <p className="text-xs font-bold text-neutral-900 mb-4 leading-relaxed">
-            In a sequence of numbers, if the first is 3, the second is 6, and the third is 9… What is the fifth?
-          </p>
-          <input
-            type="text"
-            placeholder="Answer"
-            disabled
-            value="15"
-            className="w-full bg-neutral-50 border border-neutral-200 p-2.5 rounded text-xs font-bold mb-4 text-neutral-800 font-mono"
-          />
-          <div className="grid grid-cols-2 gap-3 text-[10px] font-mono text-neutral-600">
-            <div className="bg-neutral-50 p-2.5 rounded border border-neutral-200">
-              <div className="text-neutral-500 uppercase tracking-widest text-[8px] font-bold">LATENCY</div>
-              <div className="font-extrabold text-neutral-900 mt-0.5 text-xs">24ms</div>
-            </div>
-            <div className="bg-neutral-50 p-2.5 rounded border border-neutral-200">
-              <div className="text-neutral-500 uppercase tracking-widest text-[8px] font-bold">ENTROPY</div>
-              <div className="font-extrabold text-neutral-900 mt-0.5 text-xs">0.842</div>
-            </div>
+          <div className="lg:col-span-7 min-w-0">
+            <ShortlistDemo />
           </div>
         </div>
       </section>
 
-      <section className="py-24 px-6 border-t border-neutral-100 bg-neutral-50/50 relative z-10">
-        <div className="max-w-[1000px] mx-auto space-y-24">
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white border border-neutral-200/80 rounded-3xl p-8 lg:p-12 shadow-sm">
-            <div className="lg:col-span-7 space-y-4">
-              <span className="text-[10px] font-mono font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-full uppercase tracking-widest">
-                The AI Spam Crisis
-              </span>
-              <h3 className="text-3xl font-extrabold tracking-tight text-neutral-900 leading-tight" style={{ letterSpacing: '-0.8px' }}>
-                Hiring pipelines are being flooded by AI-generated submissions.
-              </h3>
-              <p className="text-xs text-neutral-600 leading-relaxed font-medium">
-                Generative models can auto-tailor thousands of resumes to match your job descriptions perfectly, bypassing legacy keyword scanners. This creates massive administrative overhead for screening teams.
-              </p>
-            </div>
-            <div className="lg:col-span-5 flex flex-col items-center justify-center bg-neutral-900 text-white rounded-2xl p-6 text-center border border-neutral-800 relative overflow-hidden h-[180px]">
-
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.15),transparent_70%)] pointer-events-none" />
-              <span className="text-6xl font-black text-red-500 tracking-tighter relative z-10 leading-none">74%</span>
-              <span className="text-[9px] font-mono uppercase tracking-widest text-neutral-400 mt-2 relative z-10 font-bold">OF JOB APPLICATIONS</span>
-              <p className="text-[11px] text-neutral-300 mt-2 font-medium max-w-[200px] relative z-10 leading-relaxed">
-                are now synthesized or heavily augmented by AI agents.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            <div className="text-center max-w-xl mx-auto">
-              <span className="text-[10px] font-mono font-bold text-cyan-600 bg-cyan-50 px-2.5 py-1 rounded-full uppercase tracking-widest">
-                A New Paradigm
-              </span>
-              <h3 className="text-3xl font-extrabold tracking-tight text-neutral-900 mt-4" style={{ letterSpacing: '-0.8px' }}>
-                Picket vs. Traditional Screening
-              </h3>
-              <p className="text-xs text-neutral-500 mt-2 leading-relaxed font-medium">
-                Why biometric verification and telemetry sandboxing outperform legacy keyword parsers and heavy take-home exams.
-              </p>
-            </div>
-
-            <div className="border border-neutral-200/85 rounded-2xl bg-white overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-[11px]">
-                  <thead>
-                    <tr className="bg-neutral-50 border-b border-neutral-200 font-mono text-[9px] text-neutral-400 font-bold uppercase tracking-wider">
-                      <th className="p-4 w-[28%]">Screening Aspect</th>
-                      <th className="p-4 w-[36%] border-l border-neutral-100">Legacy Methods (ATS / Take-homes)</th>
-                      <th className="p-4 w-[36%] border-l border-neutral-150 bg-cyan-50/20 text-cyan-950">Picket Telemetry Pipeline</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100 font-medium text-neutral-600">
-                    <tr>
-                      <td className="p-4 font-bold text-neutral-900">Application Filter</td>
-                      <td className="p-4 border-l border-neutral-100">Static keyword matching (leads to keyword stuffing and candidate gaming).</td>
-                      <td className="p-4 border-l border-neutral-150 bg-cyan-50/10 text-neutral-800">
-                        Smart AI detection that flags auto-generated applications.
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 font-bold text-neutral-900">Candidate Drop-off</td>
-                      <td className="p-4 border-l border-neutral-100">High drop-offs due to demanding 3-to-4 hour assessment tests.</td>
-                      <td className="p-4 border-l border-neutral-150 bg-cyan-50/10 text-neutral-800">
-                        Zero friction for clear applicants; 60-second telemetry checks only for uncertain profiles.
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 font-bold text-neutral-900">Cheating Detection</td>
-                      <td className="p-4 border-l border-neutral-100">Intrusive screen recordings and tab-locking that frustrate candidates.</td>
-                      <td className="p-4 border-l border-neutral-150 bg-cyan-50/10 text-neutral-800">
-                        Analyzes typing patterns to instantly catch copy-pasting and bots.
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 font-bold text-neutral-900">Platform Cost</td>
-                      <td className="p-4 border-l border-neutral-100">High markups on API execution and fixed per-candidate pricing tiers.</td>
-                      <td className="p-4 border-l border-neutral-150 bg-cyan-50/10 text-neutral-800">
-                        Zero cost for API usage - we route to free, high-performance models by default.
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      <section className="py-24 px-6 border-t border-neutral-100 bg-white relative z-10">
-        <div className="max-w-[800px] mx-auto space-y-10">
+      {/* Screen 4: Comparison Table */}
+      <section id="features" className="min-h-[75vh] flex flex-col justify-center py-16 px-6 border-t border-neutral-100 bg-neutral-50/50 relative z-10 scroll-mt-20">
+        <div className="max-w-[960px] mx-auto w-full space-y-8">
           <div className="text-center max-w-xl mx-auto">
-            <span className="text-[10px] font-mono font-bold text-neutral-400 uppercase tracking-widest block">
-              Technical Details
+            <span className="text-[10px] font-mono font-bold text-cyan-600 bg-cyan-50 px-2.5 py-1 rounded-full uppercase tracking-widest">
+              Why Picket
             </span>
-            <h3 className="text-3xl font-extrabold tracking-tight text-neutral-900 mt-3" style={{ letterSpacing: '-0.8px' }}>
-              Frequently Asked Questions
-            </h3>
+            <h2 className="text-3xl font-extrabold tracking-tight text-neutral-900 mt-4" style={{ letterSpacing: '-0.8px' }}>
+              Picket vs. Traditional Screening
+            </h2>
+            <p className="text-xs text-neutral-500 mt-2 leading-relaxed font-medium">
+              Faster and fairer than keyword filters and long take-home tests.
+            </p>
           </div>
 
-          <div className="space-y-4">
-            {[
-              {
-                q: "Does Picket record what candidates type?",
-                a: "No. Picket never captures or transmits the actual characters entered by candidates. We only measure how fast they type and if they copy-paste. Your candidates' sensitive answers remain 100% private."
-              },
-              {
-                q: "Do I need to pay for AI API usage?",
-                a: "No! Picket uses OpenRouter's free tier endpoints (like Llama 3.3 Instruct) by default. The backend is configured centrally, so individual recruiters don't have to worry about supplying API keys or managing inference costs."
-              },
-              {
-                q: "How does the typing check detect bots and cheating?",
-                a: "Bots typically paste text instantly or type at mathematically perfect speeds. Real humans naturally change speeds, pause to think, and use backspace. Picket checks these typing habits to accurately spot the fakes."
-              },
-              {
-                q: "What integrations does Picket support?",
-                a: "Picket supports standard webhooks and API integrations that can link to modern applicant tracking systems (ATS) like Greenhouse, Lever, and Ashby, triggering screening tasks automatically when a resume is uploaded."
-              }
-            ].map((faq, idx) => {
+          <div className="border border-neutral-200/85 rounded-2xl bg-white overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-neutral-50 border-b border-neutral-200 font-mono text-[10px] text-neutral-400 font-bold uppercase tracking-wider">
+                    <th className="p-4 w-[28%]">Area</th>
+                    <th className="p-4 w-[36%] border-l border-neutral-100">Traditional Tools</th>
+                    <th className="p-4 w-[36%] border-l border-neutral-150 bg-cyan-50/20 text-cyan-950">Picket</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100 font-medium text-neutral-600">
+                  {COMPARISON_ROWS.map((row) => (
+                    <tr key={row.area}>
+                      <td className="p-4 font-bold text-neutral-900">{row.area}</td>
+                      <td className="p-4 border-l border-neutral-100">{row.legacy}</td>
+                      <td className="p-4 border-l border-neutral-150 bg-cyan-50/10 text-neutral-800">{row.picket}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Screen 5: FAQ */}
+      <section className="min-h-[70vh] flex flex-col justify-center py-16 px-6 border-t border-neutral-100 bg-white relative z-10">
+        <div className="max-w-[760px] mx-auto w-full space-y-8">
+          <div className="text-center">
+            <span className="text-[10px] font-mono font-bold text-neutral-400 uppercase tracking-widest block">
+              FAQ
+            </span>
+            <h2 className="text-3xl font-extrabold tracking-tight text-neutral-900 mt-3" style={{ letterSpacing: '-0.8px' }}>
+              Common Questions
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            {FAQS.map((faq, idx) => {
               const isOpen = openFaq === idx;
               return (
                 <div
-                  key={idx}
+                  key={faq.q}
                   className="border border-neutral-200 rounded-2xl overflow-hidden transition-all duration-200 bg-neutral-50/20 hover:bg-neutral-50/50"
                 >
                   <button
-                    onClick={() => toggleFaq(idx)}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
                     className="w-full flex justify-between items-center p-5 text-left text-xs font-bold text-neutral-900 transition-colors cursor-pointer"
                   >
                     <span>{faq.q}</span>
@@ -800,11 +588,8 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
                     </span>
                   </button>
                   <div
-                    className="transition-all duration-355 ease-in-out overflow-hidden"
-                    style={{
-                      maxHeight: isOpen ? '150px' : '0px',
-                      opacity: isOpen ? 1 : 0
-                    }}
+                    className="transition-all duration-300 ease-in-out overflow-hidden"
+                    style={{ maxHeight: isOpen ? '240px' : '0px', opacity: isOpen ? 1 : 0 }}
                   >
                     <p className="px-5 pb-5 text-xs text-neutral-600 leading-relaxed font-medium">
                       {faq.a}
@@ -817,34 +602,30 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
         </div>
       </section>
 
-      <section className="py-32 px-6 text-center relative border-t border-neutral-200 bg-white/50 backdrop-blur-md z-10" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(38,198,218,0.06) 0%, transparent 60%)' }}>
-        <h2 className="text-4xl md:text-6xl font-bold tracking-tight text-neutral-900 leading-none mb-6">
-          Stop screening noise.<br/>Start finding signal.
+      {/* Screen 6: Final CTA */}
+      <section className="py-20 px-6 text-center relative border-t border-neutral-200 bg-white/50 backdrop-blur-md z-10" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(38,198,218,0.06) 0%, transparent 60%)' }}>
+        <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-neutral-900 leading-tight mb-4">
+          Stop screening AI spam.<br />Start hiring real talent.
         </h2>
-        <p className="text-sm text-neutral-600 max-w-[420px] mx-auto mb-10 leading-relaxed">
-          Screen your first pipeline. Detect synthetic actors and auto-generated applications in under 60 seconds.
+        <p className="text-sm text-neutral-600 max-w-[420px] mx-auto mb-8 leading-relaxed">
+          Screen your first job opening and spot AI-written applications in under a minute.
         </p>
-        <div className="flex flex-col sm:flex-row justify-center items-center gap-3.5 max-w-sm mx-auto mb-16">
+        <div className="flex flex-col sm:flex-row justify-center items-center gap-3.5 max-w-sm mx-auto">
           <button onClick={onStartHiring} className="w-full sm:w-auto bg-neutral-900 hover:bg-black text-white px-6 py-3 rounded-lg text-sm font-semibold transition-all shadow-md">
             Start Hiring Free
           </button>
-          <button onClick={() => onDocs('pow')} className="w-full sm:w-auto bg-white text-neutral-800 border border-neutral-200 hover:border-neutral-300 hover:text-neutral-900 px-6 py-3 rounded-lg text-sm font-semibold shadow-sm transition-all hover:bg-neutral-50 cursor-pointer">
-            Proof of Work Specs
+          <button onClick={() => onDocs('welcome')} className="w-full sm:w-auto bg-white text-neutral-800 border border-neutral-200 hover:border-neutral-300 hover:text-neutral-900 px-6 py-3 rounded-lg text-sm font-semibold shadow-sm transition-all hover:bg-neutral-50 cursor-pointer">
+            Read Docs
           </button>
-
-        </div>
-
-        <div className="pk-spin-logo mx-auto w-14 h-14 flex items-center justify-center bg-white rounded-full border border-neutral-200 shadow-sm">
-          <PicketLogo size={26} light />
         </div>
       </section>
 
       <footer className="py-12 border-t border-neutral-200 bg-white relative z-10 px-6">
-        <div className="max-w-[1200px] mx-auto grid grid-cols-2 md:grid-cols-5 gap-12 text-left">
+        <div className="max-w-[1100px] mx-auto grid grid-cols-2 md:grid-cols-5 gap-10 text-left">
           <div className="col-span-2">
             <PicketLogo size={24} showWordmark light className="mb-4" />
-            <p className="text-xs text-neutral-600 leading-relaxed max-w-[200px]">
-              AI-powered candidate screening pipelines and biometric verification challenges.
+            <p className="text-xs text-neutral-600 leading-relaxed max-w-[220px]">
+              Simple candidate screening to help teams hire real people faster.
             </p>
           </div>
           <div>
@@ -853,15 +634,15 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
               <li onClick={() => onDocs('workspaces')} className="hover:text-neutral-900 cursor-pointer transition-colors">Projects</li>
               <li onClick={() => onDocs('screening')} className="hover:text-neutral-900 cursor-pointer transition-colors">Candidates</li>
               <li onClick={() => onDocs('statuses')} className="hover:text-neutral-900 cursor-pointer transition-colors">Analytics</li>
-              <li onClick={() => onDocs('pow')} className="hover:text-neutral-900 cursor-pointer transition-colors">Proof of Work</li>
+              <li onClick={() => onDocs('pow')} className="hover:text-neutral-900 cursor-pointer transition-colors">Quizzes</li>
             </ul>
           </div>
           <div>
-            <h4 className="text-[11px] font-mono font-bold text-neutral-500 uppercase tracking-widest mb-4">Platform</h4>
+            <h4 className="text-[11px] font-mono font-bold text-neutral-500 uppercase tracking-widest mb-4">Resources</h4>
             <ul className="space-y-2.5 text-xs font-medium text-neutral-600">
               <li onClick={() => onDocs('welcome')} className="hover:text-neutral-900 cursor-pointer transition-colors">Docs</li>
-              <li onClick={onHowItWorks} className="hover:text-neutral-900 cursor-pointer transition-colors">Agent Queue</li>
-              <li onClick={() => onDocs('screening')} className="hover:text-neutral-900 cursor-pointer transition-colors">WebSockets</li>
+              <li onClick={onHowItWorks} className="hover:text-neutral-900 cursor-pointer transition-colors">Guide</li>
+              <li onClick={onDemo} className="hover:text-neutral-900 cursor-pointer transition-colors">Demo</li>
               <li>
                 <a
                   href="https://github.com/guesswhozayn/picket"
@@ -882,19 +663,9 @@ export default function LandingPage({ onStartHiring, onLogin, onDocs, onHowItWor
               <li onClick={() => onLegal('security')} className="hover:text-neutral-900 cursor-pointer transition-colors">Security</li>
             </ul>
           </div>
-
         </div>
-        <div className="max-w-[1200px] mx-auto mt-16 pt-8 border-t border-neutral-100 flex justify-between items-center text-[10px] text-neutral-500 font-mono">
+        <div className="max-w-[1100px] mx-auto mt-12 pt-6 border-t border-neutral-100 flex justify-between items-center text-[10px] text-neutral-500 font-mono">
           <span>© 2026 Picket Inc. All rights reserved.</span>
-          <a
-            href="https://bullmq.io"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 hover:text-neutral-800 cursor-pointer transition-colors"
-          >
-            VERIFICATION SYSTEM POWERED BY BULLMQ <ExternalLink size={10} />
-          </a>
-
         </div>
       </footer>
     </div>

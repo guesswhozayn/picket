@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 
 /**
- * PicketLogo — Unified logo component for Picket.
+ * PicketLogo: Unified logo component for Picket.
  * Supports vector SVG and pure HTML/CSS modes, multiple sizes, and lockup variants.
  */
 export default function PicketLogo({

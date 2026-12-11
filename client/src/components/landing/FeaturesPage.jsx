@@ -7,34 +7,34 @@ import PicketLogo from '../common/PicketLogo';
 export default function FeaturesPage({ onBack }) {
   const features = [
     {
-      title: 'Interactive Project Workspaces',
+      title: 'Workspaces',
       icon: LayoutDashboard,
-      desc: 'Create separate spaces for different job openings. Customize parameters like job category, skills, location, and headcount to organize candidate feeds.'
+      desc: 'Keep each open role in its own workspace with location, team, and hiring goals.'
     },
     {
-      title: 'Real-Time Pipeline Updates',
+      title: 'Live',
       icon: Activity,
-      desc: 'Watch candidate records update instantly. The pipeline dashboard updates confidence index metrics as background queue workers compile reports.'
+      desc: 'See applicant scores and statuses update on screen the moment screening finishes.'
     },
     {
-      title: 'Free High-Performance Models',
+      title: 'Built-in',
       icon: Settings,
-      desc: 'Picket routing provides native integration with advanced Llama and Gemini models entirely out-of-the-box for free.'
+      desc: 'Works out of the box with no extra accounts, API keys, or usage fees.'
     },
     {
-      title: 'In-Depth Candidate Drawer Audits',
+      title: 'Summaries',
       icon: Users,
-      desc: 'Click any candidate record to slide open a detailed drawer. Review claims verified by the social crawler, reading source links and citation records.'
+      desc: 'Click any applicant to see their resume, screening notes, and check results in one place.'
     },
     {
-      title: 'One-Click Candidate Exporting',
+      title: 'Exports',
       icon: Download,
-      desc: 'Export workspace candidate records to CSV format. Keep external tracking files or applicant logs synchronized.'
+      desc: 'Download your candidate list whenever you need to share updates with your team.'
     },
     {
-      title: 'Automatic Challenge Emails',
+      title: 'Emails',
       icon: Mail,
-      desc: 'When a resume flags minor inconsistencies, Picket dispatches a skill challenge via email, verifying applicants while recruiters sleep.'
+      desc: 'Picket automatically emails a short check to applicants so you spend less time sorting.'
     }
   ];
 
@@ -64,12 +64,12 @@ export default function FeaturesPage({ onBack }) {
 
       <main className="flex-1 max-w-[1000px] mx-auto w-full px-6 py-16">
         <div className="text-center max-w-xl mx-auto mb-16">
-          <span className="text-xs font-mono font-bold text-[#0068d6] uppercase tracking-wider">Product Features</span>
+          <span className="text-xs font-mono font-bold text-[#0068d6] uppercase tracking-wider">Features</span>
           <h1 className="text-4xl font-extrabold tracking-tight text-neutral-900 mt-2 mb-4 leading-none">
-            Everything You Need to Screen Quality
+            Everything You Need to Hire Better
           </h1>
           <p className="text-sm text-neutral-600 leading-relaxed">
-            Picket equips recruiting teams with powerful tools to verify human origin, filter out templates, and track talent signals.
+            Simple tools to spot fake resumes, verify applicants, and focus on real talent.
           </p>
         </div>
 
@@ -98,9 +98,9 @@ export default function FeaturesPage({ onBack }) {
             <Star size={24} className="fill-current" />
           </div>
           <div className="space-y-1 flex-1 text-center md:text-left">
-            <h3 className="text-sm font-bold text-neutral-900">Need Enterprise Integrations?</h3>
+            <h3 className="text-sm font-bold text-neutral-900">Need Team Integrations?</h3>
             <p className="text-xs text-neutral-600 leading-relaxed">
-              Picket can integrate with existing applicant tracking platforms (ATS) such as Greenhouse, Lever, and Workday to trigger background verifications on candidate stage transitions.
+              Connect Picket with Greenhouse, Lever, or Workday to screen new applicants automatically.
             </p>
           </div>
           <button

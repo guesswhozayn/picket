@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { LogOut, User, Shield, ChevronDown } from 'lucide-react';
 
-export default function ProfileMenu() {
+export default function ProfileMenu({ onOpenSettings }) {
   const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
@@ -57,16 +57,26 @@ export default function ProfileMenu() {
           </div>
 
           <div className="px-2 space-y-1">
-            <div className="flex items-center gap-2 px-3 py-2 text-[12px] text-[var(--text-body)] rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer">
+            <button
+              type="button"
+              onClick={() => { setIsOpen(false); onOpenSettings?.(); }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-[12px] text-[var(--text-body)] rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer text-left"
+              style={{ border: 'none', background: 'transparent' }}
+            >
               <User size={14} className="text-[var(--text-placeholder)]" />
-              <span>Profile Settings</span>
-            </div>
+              <span>Profile</span>
+            </button>
 
             {user.role === 'admin' && (
-              <div className="flex items-center gap-2 px-3 py-2 text-[12px] text-[var(--text-body)] rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer">
+              <button
+                type="button"
+                onClick={() => { setIsOpen(false); onOpenSettings?.(); }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-[12px] text-[var(--text-body)] rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer text-left"
+                style={{ border: 'none', background: 'transparent' }}
+              >
                 <Shield size={14} className="text-[var(--badge-blue-text)]" />
-                <span>Admin Console</span>
-              </div>
+                <span>Admin</span>
+              </button>
             )}
           </div>
 
@@ -77,7 +87,7 @@ export default function ProfileMenu() {
               style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}
             >
               <LogOut size={14} />
-              <span className="font-medium">Sign Out</span>
+              <span className="font-medium">Logout</span>
             </button>
           </div>
         </div>

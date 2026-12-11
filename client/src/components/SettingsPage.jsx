@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
   User, Lock, Shield, Mail, CheckCircle,
   AlertCircle, RefreshCw, Trash2, UserPlus,
-  ChevronRight, Key, LogOut
+  ChevronRight, LogOut
 } from 'lucide-react';
-import api from '../api';
 
 export default function SettingsPage() {
   const { user, logout } = useAuth();
@@ -27,7 +26,7 @@ export default function SettingsPage() {
             active={activeTab === 'profile'}
             onClick={() => setActiveTab('profile')}
             icon={User}
-            label="My Profile"
+            label="Profile"
           />
           <TabButton
             active={activeTab === 'security'}
@@ -41,14 +40,14 @@ export default function SettingsPage() {
               active={activeTab === 'team'}
               onClick={() => setActiveTab('team')}
               icon={Shield}
-              label="Team Management"
+              label="Team"
             />
           )}
           <div className="mt-4 pt-4 border-t border-[var(--bg-hover)]">
             <TabButton
               onClick={logout}
               icon={LogOut}
-              label="Sign Out"
+              label="Logout"
               className="text-[var(--badge-red-text)] hover:bg-[var(--badge-red-bg)]"
             />
           </div>

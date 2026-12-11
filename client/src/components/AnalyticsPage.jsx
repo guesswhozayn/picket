@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import api from '../api';
+import { fetchAnalytics } from '../api';
 import {
   ChevronLeft, Users, TrendingUp, Clock, CheckCircle,
   BarChart2, Briefcase,
@@ -9,12 +9,6 @@ import FunnelChart      from './charts/FunnelChart';
 import ConfidenceDonut  from './charts/ConfidenceDonut';
 import VolumeBarChart   from './charts/VolumeBarChart';
 import ProjectComparison from './charts/ProjectComparison';
-
-const fetchAnalytics = (projectId, days) => {
-  const params = new URLSearchParams({ days });
-  if (projectId) params.set('projectId', projectId);
-  return api.get(`/api/analytics?${params}`).then(r => r.data);
-};
 
 function KpiCard({ label, value, sub, icon: Icon, accentBg, accentText, loading }) {
   return (
@@ -169,7 +163,7 @@ export default function AnalyticsPage({ projectId, project, onBack, onSelectProj
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
-          label="Total Applicants"
+          label="Applicants"
           value={summary?.total ?? 0}
           icon={Users}
           accentBg="var(--badge-neutral-bg)"
@@ -177,18 +171,18 @@ export default function AnalyticsPage({ projectId, project, onBack, onSelectProj
           loading={isLoading}
         />
         <KpiCard
-          label="Strong Match Rate"
+          label="Matches"
           value={`${matchRate}%`}
-          sub={`${summary?.strong_match ?? 0} strong matches`}
+          sub={`${summary?.strong_match ?? 0} strong`}
           icon={TrendingUp}
           accentBg="var(--badge-green-bg)"
           accentText="var(--badge-green-text)"
           loading={isLoading}
         />
         <KpiCard
-          label="Avg. Time to Screen"
+          label="Speed"
           value={fmtDuration(analytics?.avg_time_to_screen_ms)}
-          sub="first AI check"
+          sub="per applicant"
           icon={Clock}
           accentBg="var(--badge-blue-bg)"
           accentText="var(--badge-blue-text)"
@@ -196,7 +190,7 @@ export default function AnalyticsPage({ projectId, project, onBack, onSelectProj
         />
         {isGlobal ? (
           <KpiCard
-            label="Active Roles"
+            label="Roles"
             value={totalProjects}
             sub={`${analytics?.projects?.filter(p => p.status !== 'closed').length ?? 0} open`}
             icon={BarChart2}
@@ -206,9 +200,9 @@ export default function AnalyticsPage({ projectId, project, onBack, onSelectProj
           />
         ) : (
           <KpiCard
-            label="Headcount Progress"
+            label="Headcount"
             value={headcountGoal ? `${headcountFill}/${headcountGoal}` : headcountFill}
-            sub={headcountGoal && headcountFill >= headcountGoal ? 'All seats filled ✓' : undefined}
+            sub={headcountGoal && headcountFill >= headcountGoal ? 'Filled' : undefined}
             icon={CheckCircle}
             accentBg="var(--badge-green-bg)"
             accentText="var(--badge-green-text)"
@@ -217,22 +211,22 @@ export default function AnalyticsPage({ projectId, project, onBack, onSelectProj
         )}
       </div>
 
-      <ChartPanel title="Application Funnel" loading={isLoading && !analytics}>
+      <ChartPanel title="Funnel" loading={isLoading && !analytics}>
         <FunnelChart summary={summary} />
       </ChartPanel>
 
-      <div className={`grid gap-4 ${isGlobal ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 lg:grid-cols-2'}`}>
-        <ChartPanel title="AI Confidence Distribution" loading={isLoading && !analytics}>
+      <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
+        <ChartPanel title="Confidence" loading={isLoading && !analytics}>
           <ConfidenceDonut confidence={confidence} />
         </ChartPanel>
 
-        <ChartPanel title={`Applications Over Time - last ${days} days`} loading={isLoading && !analytics}>
+        <ChartPanel title={`Volume (${days}d)`} loading={isLoading && !analytics}>
           <VolumeBarChart volumeByDay={analytics?.volume_by_day} days={days} />
         </ChartPanel>
       </div>
 
       {isGlobal && (
-        <ChartPanel title="Project Comparison" loading={isLoading && !analytics}>
+        <ChartPanel title="Projects" loading={isLoading && !analytics}>
           <ProjectComparison
             projects={analytics?.projects}
             onSelectProject={onSelectProject}

@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import api from '../api';
+import { fetchProjects } from '../api';
 import {
   Plus, Briefcase, Users, CheckCircle, AlertTriangle,
   Activity, ChevronRight, MapPin, Users2,
 } from 'lucide-react';
 import NewProjectModal from './NewProjectModal';
-
-const fetchProjects = () =>
-  api.get('/api/projects').then(r => r.data);
 
 const STATUS_STYLE = {
   active: { bg: 'var(--badge-green-bg)', text: 'var(--badge-green-text)' },
@@ -35,7 +32,7 @@ function HeadcountBar({ filled, total }) {
     <div>
       <div className="flex justify-between items-center mb-1">
         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          Strong Matches
+          Strong
         </span>
         <span
           className="text-[11px] font-medium tabular-nums"
@@ -170,7 +167,7 @@ function EmptyState({ onNew }) {
         No projects yet
       </h3>
       <p className="text-[14px] mb-6 max-w-xs" style={{ color: 'var(--text-body)' }}>
-        Create your first hiring project and start screening candidates with AI.
+        Create your first job opening to start screening applicants.
       </p>
       <button onClick={onNew} className="btn-primary gap-2">
         <Plus size={15} />
@@ -229,10 +226,10 @@ export default function ProjectsView({ onSelectProject }) {
         >
           <div className="flex flex-col gap-1">
             <p className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Welcome to Picket Screening Assistant
+              Welcome to Picket
             </p>
             <p className="text-[12px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              Picket uses background AI agents to scan resumes for template anomalies, verify skills, and request telemetry integrity challenges (PoW) from applicants.
+              Upload resumes to spot AI-written applications, check online profiles, and send quick checks to applicants.
             </p>
           </div>
           <button
