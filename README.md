@@ -1,288 +1,272 @@
 # Picket
 
-Picket is a candidate screening and recruitment intelligence platform. It features an automated multi-agent evaluation pipeline that parses resumes, detects AI-generated content, conducts open-source intelligence (OSINT) checks, administers Proof-of-Work (PoW) technical challenges, and synchronizes real-time hiring pipelines via WebSockets.
+Picket is a candidate screening platform designed to help recruiting teams spot AI-written resumes and pasted AI answers. It parses uploaded resumes, runs background AI screening checks, sends short skill checks with typing/paste detection, and pushes live status updates over Socket.IO.
 
 ## Table of Contents
 
-- Overview
-- Architecture and Monorepo Structure
-- Multi-Agent Evaluation Architecture
-- Key Features
-- Technology Stack
-- Project Directory Layout
-- Environment Configuration
-- Getting Started
-- Monorepo Scripts
-- API and Real-Time Event Architecture
-- License
+- [Overview](#overview)
+- [Architecture and Monorepo Structure](#architecture-and-monorepo-structure)
+- [Screening Pipeline](#screening-pipeline)
+- [Key Features](#key-features)
+- [Technology Stack](#technology-stack)
+- [Environment Configuration](#environment-configuration)
+- [Getting Started](#getting-started)
+- [Monorepo Scripts](#monorepo-scripts)
+- [API and Real-Time Events](#api-and-real-time-events)
+- [License](#license)
 
 ## Overview
 
-High-volume hiring pipelines face growing challenges from resume spam, embellished qualifications, and artificial intelligence-generated credentials. Picket addresses these challenges through automated screening agents that run on background workers:
-- Detecting AI-generated text and resume fabrication.
-- Cross-referencing candidate claims against public engineering activity and OSINT signals.
-- Issuing and evaluating dynamic Proof-of-Work technical challenges.
-- Presenting candidate data through interactive Kanban, grid, and table pipeline views with live WebSocket updates.
+Hiring teams face high volumes of AI-generated resumes and copy-pasted application answers. Picket screens incoming applications in the background by:
+
+- Checking resume text for AI-generated styling, buzzword stuffing, and hidden prompt-injection attempts.
+- Cross-checking applicant details against public web footprints via Tavily search and LLM analysis.
+- Generating a short, role-tailored question and checking whether the applicant typed their own answer or pasted it.
+- Updating recruiter dashboards in real time via Socket.IO.
 
 ## Architecture and Monorepo Structure
 
-Picket is organized as an npm workspace monorepo divided into client and server packages:
+Picket is an npm workspaces monorepo split into `client/` and `server/`:
 
-```
+```text
 picket/
-├── package.json               # Root monorepo manifest
-├── package-lock.json
-├── client/                    # React single-page frontend application
+├── package.json                       # Root workspace manifest and scripts
+├── client/                            # React + Vite SPA
 │   ├── index.html
 │   ├── vite.config.js
 │   ├── package.json
 │   └── src/
-│       ├── App.jsx            # Routing, query client, and socket provider
-│       ├── main.jsx           # Client entry point
-│       ├── api/               # Axios REST API client methods
-│       ├── context/           # Auth and global state contexts
-│       └── components/        # UI views, pipeline boards, and charts
-└── server/                    # Express backend and AI worker services
+│       ├── main.jsx                   # React mount + AuthProvider
+│       ├── App.jsx                    # View switching, React Query, Socket.IO
+│       ├── api/index.js               # Axios instance and API helpers
+│       ├── context/AuthContext.jsx    # JWT auth state
+│       └── components/
+│           ├── ProjectsView.jsx       # Job openings overview
+│           ├── ProjectDetailView.jsx  # Single project stats and pipeline
+│           ├── PipelineTable.jsx      # Grouped stage table with audit notes
+│           ├── PipelineShared.jsx     # Shared stage metadata, score bar, sorting
+│           ├── CandidatesPage.jsx     # Filterable, sortable candidate directory
+│           ├── CandidatesToolbar.jsx  # Search, stage, and score filters
+│           ├── CandidateDrawer.jsx    # Slide-over candidate summary and resume
+│           ├── UploadModal.jsx        # Single and bulk PDF upload modal
+│           ├── NewProjectModal.jsx    # Create job project modal
+│           ├── PoWChallenge.jsx       # Public applicant verification quiz
+│           ├── AnalyticsPage.jsx      # Funnel, confidence, volume, and project charts
+│           ├── SettingsPage.jsx       # Profile, security, and team UI
+│           ├── charts/                # FunnelChart, ConfidenceDonut, VolumeBarChart, ProjectComparison
+│           ├── auth/                  # Login, Register, SplashScreen, ProfileMenu
+│           └── landing/               # Landing, Guide, Checks, Features, Demo, Docs, Legal
+└── server/                            # Express 5 API + BullMQ worker
     ├── package.json
-    ├── server.js              # Express, HTTP server, and Socket.io setup
-    ├── config/                # Database and environment constants
-    ├── middleware/            # Auth, file upload, and validation
-    ├── models/                # Mongoose schemas (User, Candidate, Project)
-    ├── routes/                # Express API route declarations
-    └── services/              # BullMQ queue, email, and agent modules
-        ├── agentQueue.js      # BullMQ queue coordinating background jobs
-        └── agents/            # Autonomous evaluation agents
-            ├── detectorAgent.js # AI text and fabrication analysis
-            ├── osintAgent.js    # Public footprint and GitHub verification
-            └── powAgent.js      # Proof-of-Work challenge generator
+    ├── server.js                      # Express app, MongoDB connection, Socket.IO
+    ├── config/env.js                  # Environment variable exports
+    ├── middleware/auth.js             # JWT verification and role checks
+    ├── models/
+    │   ├── User.js                    # Recruiter/admin account schema
+    │   ├── Project.js                 # Hiring project schema
+    │   └── Candidate.js               # Candidate, audit trail, and quiz schema
+    ├── routes/
+    │   ├── auth.js                    # Register, login, current user
+    │   ├── projects.js                # Project CRUD + per-stage stats
+    │   ├── candidates.js              # Upload, list, re-screen, and quiz endpoints
+    │   └── analytics.js               # MongoDB aggregation metrics
+    └── services/
+        ├── agentQueue.js              # BullMQ queue & worker (inline fallback on Vercel)
+        ├── emailService.js            # Simulated email outbox (console + emails_sent.log)
+        └── agents/
+            ├── detectorAgent.js       # AI styling & prompt-injection check (OpenRouter)
+            ├── osintAgent.js          # Web footprint check (Tavily + OpenRouter)
+            └── powAgent.js            # Role-tailored quiz generator (OpenRouter)
 ```
 
-## Multi-Agent Evaluation Architecture
+## Screening Pipeline
 
-```
-[ Candidate Resume PDF ]
-          |
-          v
-+--------------------------------------------------------------+
-|                       Picket REST API                        |
-|  - Multer intercepts PDF upload                              |
-|  - pdf-parse extracts raw textual payload                    |
-|  - Candidate document stored in MongoDB with 'pending' state |
-+------------------------------+-------------------------------+
-                               |
-                               v
-+--------------------------------------------------------------+
-|                     BullMQ Agent Queue                       |
-|           (Redis-backed asynchronous job orchestrator)       |
-+------------------------------+-------------------------------+
-                               |
-         +---------------------+---------------------+
-         |                                           |
-         v                                           v
-+-----------------------+                 +--------------------+
-|     Detector Agent    |                 |     OSINT Agent    |
-| - AI content analysis |                 | - GitHub scraping  |
-| - Fabrication signals |                 | - Public footprint |
-| - Authenticity score  |                 | - Signal audit     |
-+-----------+-----------+                 +----------+---------+
-            |                                        |
-            +-------------------+--------------------+
-                                |
-                                v
-+--------------------------------------------------------------+
-|                       PoW Agent                              |
-| - Generates customized technical challenge tailored to role  |
-| - Evaluates submitted candidate solutions                    |
-+------------------------------+-------------------------------+
-                               |
-                               v
-+--------------------------------------------------------------+
-|                 Real-Time Updates via Socket.io              |
-| - Candidate score and stage pushed live to Recruiter client  |
-| - Analytics aggregates updated dynamically                   |
-+--------------------------------------------------------------+
+```text
+[ Resume Upload (PDF / text) ]
+              |
+              v
++-------------------------------------------------------------------+
+|                        Express REST API                           |
+|  - Multer buffers upload in memory; pdf-parse extracts PDF text   |
+|  - powAgent generates a short role-tailored question (OpenRouter) |
+|  - Candidate saved in MongoDB with pipeline_status: 'processing'  |
++---------------------------------+---------------------------------+
+                                  |
+                                  v
++-------------------------------------------------------------------+
+|                       BullMQ Agent Queue                          |
+|     (Redis-backed worker; runs inline when VERCEL env is set)     |
++---------------------------------+---------------------------------+
+                                  |
+            +---------------------+---------------------+
+            |                                           |
+            v                                           v
++-----------------------+                   +-----------------------+
+|    Detector Agent     |                   |     OSINT Agent       |
+| - OpenRouter analysis |                   | - Tavily web search   |
+| - AI styling & prompt |                   | - OpenRouter profile  |
+|   injection check     |                   |   consistency check   |
+| - Keyword fallback    |                   | - Heuristic fallback  |
++-----------+-----------+                   +-----------+-----------+
+            |                                           |
+            +---------------------+---------------------+
+                                  |
+                                  v
++-------------------------------------------------------------------+
+|                   Scoring & Assessment Outbox                     |
+|  - Averages scores -> 'high_signal', 'audit_required', or         |
+|    'high_noise'                                                   |
+|  - Logs public quiz link (/?assess=<id>) for non-noise candidates |
+|  - Emits Socket.IO 'candidate_updated' event to dashboards        |
++---------------------------------+---------------------------------+
+                                  |
+                                  v
++-------------------------------------------------------------------+
+|                 Applicant Quiz (PoWChallenge.jsx)                 |
+|  - Candidate opens /?assess=<id> without needing an account       |
+|  - Tracks typing events, paste events, and completion time        |
+|  - PATCH /api/candidates/:id/pow grades answer & paste flag       |
++-------------------------------------------------------------------+
 ```
 
 ## Key Features
 
-### Autonomous Multi-Agent Screening
-- Detector Agent (`detectorAgent.js`): Scans resume text for linguistic patterns characteristic of AI-generated content, buzzword stuffing, and factual discrepancies.
-- OSINT Agent (`osintAgent.js`): Queries public developer APIs and repository histories to verify mentioned open-source contributions, programming languages, and portfolio claims.
-- Proof-of-Work Agent (`powAgent.js`): Formulates customized technical verification questions and benchmarks based on the specific job requirements.
+### Background Screening Agents
+- **Detector Agent (`detectorAgent.js`)**: Sends resume text to OpenRouter (`google/gemini-2.0-pro-exp-02-05:free`) to score AI-generated writing patterns and prompt-injection attempts, with a local keyword fallback if the API call fails.
+- **OSINT Agent (`osintAgent.js`)**: Runs a Tavily web search (`"<name>" LinkedIn GitHub portfolio`) and sends the search snippets plus resume excerpt to OpenRouter to check for profile inconsistencies, with a heuristic fallback.
+- **Quiz Generator (`powAgent.js`)**: Generates a brief logic or coding question tailored to the project title via OpenRouter (`meta-llama/llama-3.3-70b-instruct:free`), with local fallback questions.
+- **Simulated Email Outbox (`emailService.js`)**: Writes assessment invitation emails (containing `/?assess=<candidateId>`) to stdout and `server/emails_sent.log`.
 
-### Interactive Recruitment Pipelines
-- Kanban Pipeline View (`PipelineBoard.jsx`): Drag-and-drop candidate management across hiring stages (New, Screening, Interview, Offered, Rejected).
-- Grid View (`PipelineGrid.jsx`): Visual cards featuring candidate confidence scores, key skills, and quick actions.
-- Table View (`PipelineTable.jsx`): High-density data grid with sorting, multi-attribute filtering, and bulk stage changes.
-- Candidate Drawer (`CandidateDrawer.jsx`): Deep-dive audit drawer displaying full resume text, agent evaluation breakdowns, OSINT findings, and interview notes.
+### Recruiter Dashboard
+- **Projects (`ProjectsView.jsx`, `ProjectDetailView.jsx`)**: Create, edit, and delete hiring projects with department, location, headcount, and live per-stage counts.
+- **Pipeline & Directory (`PipelineTable.jsx`, `CandidatesPage.jsx`)**: Grouped stage tables and a searchable, filterable candidate directory with one-click re-screening.
+- **Candidate Drawer (`CandidateDrawer.jsx`)**: Slide-over view showing AI risk score, stage, quiz score, screening notes, and extracted resume text.
+- **Analytics (`AnalyticsPage.jsx`)**: Funnel conversion, confidence distribution, daily application volume, average screening time, and project comparison charts.
+- **Real-Time Updates**: Socket.IO broadcasts `candidate_updated` whenever background screening or a candidate quiz finishes.
 
-### Real-Time Synchronization
-- Bidirectional WebSockets via Socket.io ensure pipeline changes made by one recruiter are instantly reflected on all active team dashboards without page refreshes.
-
-### Recruitment Analytics
-- Comprehensive visualization suite (`AnalyticsPage.jsx`) displaying candidate funnel conversion rates, confidence score distributions, volume over time, and cross-project comparisons using custom charts.
+### Pipeline Stages
+| Internal Status | UI Label | Meaning |
+| --- | --- | --- |
+| `processing` | Reviewing | Queued or currently being screened |
+| `high_signal` | Strong | Low AI risk or passed verification quiz |
+| `audit_required` | Flagged | Moderate risk; review recommended |
+| `high_noise` | Weak | High AI risk, wrong quiz answer, or paste detected |
+| `rejected` | Declined | Declined applicant |
 
 ## Technology Stack
 
-### Client Workspace (`client/`)
-- Framework: React 19.2, Vite 8
-- State and Server Cache: TanStack React Query v5
-- Real-Time Communication: Socket.io-client 4.8
-- Styling: Tailwind CSS v4, PostCSS, Autoprefixer
-- Icons: Lucide React
-- HTTP Client: Axios
+### Client (`client/`)
+- React 19, Vite 8
+- TanStack React Query 5
+- Tailwind CSS 4, PostCSS, Autoprefixer
+- Axios, `socket.io-client` 4, Lucide React
 
-### Server Workspace (`server/`)
-- Runtime: Node.js, Express 5
-- Database: MongoDB with Mongoose 9
-- Task Queues: BullMQ 5, Redis (`ioredis` 5)
-- Real-Time Engine: Socket.io 4.8
-- Document Processing: pdf-parse, Multer 2
-- Security: JSON Web Tokens (JWT), Bcryptjs, CORS, Dotenv
-
-## Project Directory Layout
-
-```
-picket/
-├── client/
-│   └── src/
-│       ├── api/               # Axios client wrappers for candidates and projects
-│       ├── components/
-│       │   ├── CandidatesPage.jsx    # Candidate management view
-│       │   ├── CandidateDrawer.jsx   # Candidate detail drawer
-│       │   ├── PipelineBoard.jsx     # Kanban board component
-│       │   ├── PipelineGrid.jsx      # Grid view component
-│       │   ├── PipelineTable.jsx     # Table view component
-│       │   ├── PoWChallenge.jsx      # Technical challenge modal
-│       │   ├── UploadModal.jsx       # Multi-file PDF upload modal
-│       │   ├── AnalyticsPage.jsx     # Recruitment analytics dashboard
-│       │   ├── charts/               # Confidence, Funnel, and Volume charts
-│       │   └── auth/                 # Login and registration screens
-│       ├── context/                  # Authentication context provider
-│       ├── index.css                 # Global styling and Tailwind imports
-│       └── main.jsx                  # React application mount
-└── server/
-    ├── config/                       # Mongoose connection configuration
-    ├── middleware/                   # JWT verification and Multer upload handlers
-    ├── models/
-    │   ├── Candidate.js              # Candidate model with scores and pipeline stage
-    │   ├── Project.js                # Hiring project model with required skills
-    │   └── User.js                   # Recruiter and admin user model
-    ├── routes/
-    │   ├── analytics.js              # Pipeline metric aggregation endpoints
-    │   ├── auth.js                   # User signup, login, and session checks
-    │   ├── candidates.js             # Candidate upload, retrieval, and updates
-    │   └── projects.js               # Project CRUD endpoints
-    ├── services/
-    │   ├── agentQueue.js             # BullMQ queue configuration and worker logic
-    │   ├── agents/                   # Detector, OSINT, and PoW agent routines
-    │   └── emailService.js           # Recruiter notifications
-    └── server.js                     # HTTP server and WebSocket gateway
-```
+### Server (`server/`)
+- Node.js (CommonJS), Express 5
+- MongoDB with Mongoose 9
+- BullMQ 5, Redis (`ioredis` 5)
+- Socket.IO 4
+- Multer 2, `pdf-parse` 2
+- `jsonwebtoken`, `bcryptjs`, `cors`, `dotenv`
+- OpenRouter API & Tavily Search API
 
 ## Environment Configuration
 
-Create a `.env` file in the `server` directory:
+Create a `.env` file in `server/`:
 
-| Variable | Description | Example / Default |
+| Variable | Required | Description | Default |
+| --- | --- | --- | --- |
+| `PORT` | No | Server listening port | `5000` |
+| `MONGO_URI` | Yes | MongoDB connection URI | `mongodb://127.0.0.1:27017/picket` |
+| `JWT_SECRET` | Yes | Secret key for signing JWT access tokens (15m expiry) | — |
+| `OPENROUTER_API_KEY` | Yes | API key for Detector, OSINT, and Quiz agents | — |
+| `TAVILY_API_KEY` | Yes | API key for OSINT web footprint search | — |
+| `FRONTEND_URL` | No | Frontend origin for Socket.IO CORS and quiz links | `http://localhost:5173` |
+| `REDIS_URL` | No | Full Redis connection URL (supports TLS / Upstash) | — |
+| `REDIS_HOST` | No | Local Redis host (used when `REDIS_URL` is unset) | `127.0.0.1` |
+| `REDIS_PORT` | No | Local Redis port (used when `REDIS_URL` is unset) | `6379` |
+
+Optional client variable (`client/.env`):
+
+| Variable | Description | Default |
 | --- | --- | --- |
-| PORT | Server listening port | 5000 |
-| MONGODB_URI | MongoDB connection URI | mongodb://127.0.0.1:27017/picket |
-| JWT_SECRET | Secret key for JWT signing | your-jwt-secret |
-| REDIS_HOST | Redis host for BullMQ agent queues | 127.0.0.1 |
-| REDIS_PORT | Redis port | 6379 |
-| REDIS_PASSWORD | Redis password (if authentication enabled) | |
-| CLIENT_URL | Client frontend URL for CORS and socket origins | http://localhost:5173 |
+| `VITE_API_URL` | Backend API base URL | `http://localhost:5000` in dev, `window.location.origin` in prod |
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js version 18.x or higher
-- npm version 9.x or higher
-- MongoDB instance running locally or on MongoDB Atlas
-- Redis instance running on port 6379
+- Node.js 18+ and npm 9+
+- MongoDB (local or Atlas)
+- Redis (local on port 6379 or managed via `REDIS_URL`)
+- OpenRouter and Tavily API keys
 
 ### Installation
 
-1. Clone the repository and navigate to the project directory:
-   ```bash
-   git clone <repository-url>
-   cd picket
-   ```
+```bash
+git clone <repository-url>
+cd picket
+npm install
+```
 
-2. Install dependencies for all workspaces:
-   ```bash
-   npm install
-   ```
+Add `server/.env` with the variables above, then start both workspaces:
 
-3. Configure environment variables in `server/.env` as described above.
-
-### Running in Development
-
-To run both backend server and frontend client concurrently:
 ```bash
 npm run dev
 ```
 
-To run workspaces separately:
-- Backend server only:
-  ```bash
-  npm run dev --workspace=server
-  ```
-- Frontend client only:
-  ```bash
-  npm run dev --workspace=client
-  ```
+Or run them separately:
 
-Access the client at `http://localhost:5173` and the server at `http://localhost:5000`.
+```bash
+npm run dev --workspace=server
+npm run dev --workspace=client
+```
+
+Access the client at `http://localhost:5173` and the API at `http://localhost:5000`.
 
 ### Production Build
 
-Compile the frontend bundle:
 ```bash
 npm run build
-```
-
-Run the backend server in production:
-```bash
 npm run start
 ```
 
 ## Monorepo Scripts
 
-- `npm run dev`: Concurrently runs server (nodemon) and client (Vite).
-- `npm run build`: Compiles production assets across workspaces.
-- `npm run start`: Starts production server in `server/`.
+- `npm run dev`: Runs `client` (Vite) and `server` (nodemon) concurrently.
+- `npm run build`: Builds workspaces with a build script (`client`).
+- `npm run start`: Starts the production Express server (`node server.js`).
 
-## API and Real-Time Event Architecture
+## API and Real-Time Events
 
 ### REST Endpoints
 
-#### Authentication (`/api/auth`)
-- `POST /register`: Create a recruiter account.
-- `POST /login`: Authenticate and receive JWT.
-- `GET /me`: Return current user profile.
+#### Auth (`/api/auth`)
+- `POST /api/auth/register`: Create an account (first user becomes `admin`; subsequent users become `recruiter`).
+- `POST /api/auth/login`: Authenticate and receive a JWT access token.
+- `GET /api/auth/me`: Return the authenticated user profile.
+
+#### Projects (`/api/projects`, auth required)
+- `GET /api/projects`: List the user's projects with per-stage candidate stats.
+- `POST /api/projects`: Create a project (`title`, `department`, `location`, `description`, `headcount`).
+- `GET /api/projects/:id`: Fetch a single project with stats.
+- `PATCH /api/projects/:id`: Update project fields (`title`, `department`, `location`, `description`, `headcount`, `status`).
+- `DELETE /api/projects/:id`: Permanently delete a project and its associated candidates.
 
 #### Candidates (`/api/candidates`)
-- `POST /upload`: Upload one or more resume PDF files.
-- `GET /`: Retrieve candidate list with filters by project, stage, and score.
-- `GET /:id`: Retrieve full candidate record including agent reports.
-- `PATCH /:id/stage`: Update candidate hiring stage (triggers WebSocket event).
-- `POST /:id/evaluate`: Manually re-trigger the agent evaluation pipeline.
+- `POST /api/candidates/upload` *(auth)*: Upload a single resume (`multipart/form-data`), generate a quiz question, and queue screening.
+- `POST /api/candidates/bulk-upload` *(auth)*: Upload up to 20 resumes in one request and queue screening.
+- `GET /api/candidates` *(auth)*: List candidates for the authenticated user (optional `?projectId=<id>`).
+- `GET /api/candidates/:id` *(auth)*: Retrieve a single candidate record.
+- `POST /api/candidates/:id/screen` *(auth)*: Reset and re-queue screening for a candidate.
+- `DELETE /api/candidates/orphans` *(auth)*: Delete the user's candidates without a `projectId`.
+- `GET /api/candidates/public-assessment/:id` *(public)*: Fetch quiz question and completion status for an applicant link.
+- `PATCH /api/candidates/:id/pow` *(public)*: Submit quiz answer, typing/paste logs, and completion time.
 
-#### Projects (`/api/projects`)
-- `GET /`: List recruitment projects.
-- `POST /`: Create a new project with title, description, and required skills.
-- `GET /:id`: Retrieve project details and associated candidates.
+#### Analytics (`/api/analytics`, auth required)
+- `GET /api/analytics`: Return summary counts, confidence buckets, average screening time, daily volume, and project comparisons (supports `?projectId=<id>&days=30`).
 
-#### Analytics (`/api/analytics`)
-- `GET /overview`: Returns aggregate pipeline counts, pass rates, and score distributions.
-
-### WebSocket Events (`Socket.io`)
-- `candidate:created`: Broadcast when a new resume is parsed and added.
-- `candidate:updated`: Broadcast when candidate details or stages change.
-- `agent:progress`: Broadcast when an evaluation agent completes a sub-task.
-- `agent:completed`: Broadcast when the full multi-agent pipeline finishes.
+### WebSocket Events (`Socket.IO`)
+- `candidate_updated`: Broadcast with `{ candidateId }` when background screening finishes, re-screening is triggered, or a candidate submits their quiz.
 
 ## License
 
